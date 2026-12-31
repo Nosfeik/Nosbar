@@ -1,0 +1,11 @@
+#!/bin/bash
+# Graba un video corto de una sesión de prueba (scripts/dev/gnome/sesion).
+# graba SESION SALIDA.mp4 'js async que hace los movimientos' (T.click, T.move, T.wheel, T.z(ms))
+# FILTRO='crop=ancho:alto:x:y,scale=900:-2' recorta; CUADROS=30 si la grabadora deja huecos.
+AQUI=$(cd "$(dirname "$0")" && pwd); S=$AQUI/sesion; n=$1; sal=$2; d=/var/tmp/nosbar-$UID/gnome-sesion/$n; q=${CUADROS:-60}
+rm -f "$d"/crudo.* "$sal"
+"$S" "$n" ev "(async()=>{ globalThis.V='grabando'; try { const p=Main.screenshotUI._screencastProxy; const [ok,ruta]=await p.ScreencastAsync('$d/crudo.webm',{'draw-cursor':new T.GLib.Variant('b',true),framerate:new T.GLib.Variant('i',$q)}); await T.z(500); $3; await T.z(500); await p.StopScreencastAsync(); V='listo '+ok+' '+ruta; } catch(e) { V='ERROR '+e; } })(); 1" >/dev/null
+for _ in $(seq 160); do r=$("$S" "$n" ev V); case $r in *listo*|*ERROR*) break;; esac; sleep .25; done; echo "$r"
+f=$(command ls -t "$d"/crudo.* | head -1)
+"$AQUI/../tope" 600 ffmpeg -hide_banner -loglevel error -y -i "$f" -vf "${FILTRO:-scale=1280:-2},fps=$q" -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -movflags +faststart "$sal"
+ffprobe -v error -show_entries stream=width,height,duration -of compact "$sal"; rm -f "$d"/crudo.*

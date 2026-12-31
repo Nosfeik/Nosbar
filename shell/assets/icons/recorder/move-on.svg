@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="piece">
+  <rect x="1.88" y="13.12" width="9" height="9" rx="1.5" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="other">
+  <rect x="14.25" y="14.25" width="6.75" height="6.75" rx="0.75"/>
+  </g>
+  <g id="arrow">
+  <path d="M6.38 9C6.38 2.2 17.62 2.2 17.62 8.6M14.53 6.2L17.63 9.3 20.73 6.2" data-play="from draw 0 in 340 even"/>
+  </g>
+</svg>

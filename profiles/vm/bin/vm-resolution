@@ -1,0 +1,66 @@
+#!/bin/sh
+# Shared VM policy, independent of VBoxClient (7.x can use vmsvga-session).
+#   no args: apply saved mode, otherwise preferred (session start/DRM event)
+#   auto: clear the fixed mode and follow the host window immediately
+#   fixed [MODE]: save MODE, or the current RandR mode even if absent from the
+#                 bar's shortened list; stop following host resize events
+#   status: print auto|fixed (the bar must use this policy, not VBoxClient PIDs)
+#   --output NAME first: act on NAME (the bar's menu lists that one) instead
+#                 of the saved output or the first connected one
+# The file holds the mode and, on its second line, the output it is for.
+set -eu
+f="$HOME/.config/i3-local/resolution"
+want=
+if [ "${1:-}" = --output ]; then
+    [ -n "${2:-}" ] || { echo 'vm-resolution: --output needs a name' >&2; exit 2; }
+    want=$2
+    shift 2
+fi
+if [ "${1:-}" = status ]; then
+    if [ -s "$f" ]; then echo fixed; else echo auto; fi
+    exit 0
+fi
+query=$(xrandr --query)
+connected=$(printf '%s\n' "$query" | awk '$2 == "connected" { print $1 }')
+is_connected() { [ -n "$1" ] && printf '%s\n' "$connected" | grep -qxF -- "$1"; }
+if [ -n "$want" ]; then
+    is_connected "$want" || { echo "vm-resolution: $want is not connected" >&2; exit 1; }
+    output=$want
+else
+    saved=
+    if [ -s "$f" ]; then saved=$(sed -n 2p "$f"); fi
+    if is_connected "$saved"; then
+        output=$saved
+    else
+        output=$(printf '%s\n' "$connected" | head -n 1)
+    fi
+fi
+[ -n "$output" ] || { echo 'vm-resolution: no connected output' >&2; exit 1; }
+case ${1:-apply} in
+    auto)
+        # The fixed mode goes only once RandR took the preferred one.
+        xrandr --output "$output" --preferred
+        rm -f "$f"
+        exit 0
+        ;;
+    fixed)
+        mode=${2:-$(printf '%s\n' "$query" | awk -v out="$output" '
+            $2 == "connected" || $2 == "disconnected" { active = ($1 == out) }
+            active && /[*]/ { print $1; exit }')}
+        [ -n "$mode" ] || { echo 'vm-resolution: no current mode' >&2; exit 1; }
+        xrandr --output "$output" --mode "$mode"
+        mkdir -p "$(dirname "$f")"
+        tmp=$(mktemp "$f.XXXXXX")
+        printf '%s\n%s\n' "$mode" "$output" >"$tmp"
+        mv -f "$tmp" "$f"
+        exit 0
+        ;;
+    apply) ;;
+    *) echo 'usage: vm-resolution [--output NAME] [auto|fixed [MODE]|status]' >&2; exit 2 ;;
+esac
+if [ -s "$f" ]; then
+    # Never silently turn an explicit fixed policy into auto on a transient
+    # mode-setting failure. A later DRM event/login can retry it.
+    exec xrandr --output "$output" --mode "$(head -n 1 "$f")"
+fi
+exec xrandr --output "$output" --preferred

@@ -1,0 +1,9 @@
+# Las fuentes que van en el paquete, porque casi ninguna distribución las tiene. Las dos licencias dejan
+# repartirlas si van con su texto. Las busca armar por su sha256: primero en esta máquina y si no, las baja.
+# archivo|familia|licencia|sha256|de dónde
+Phosphor-Bold.ttf|Phosphor-Bold|MIT|10a0a1cb4f8156a420f9f84cf34c4e9871e58ed2ddea1f6a8079ad07243a7fb2|https://raw.githubusercontent.com/phosphor-icons/web/v2.1.1/src/bold/Phosphor-Bold.ttf
+Phosphor.ttf|Phosphor|MIT|06b91e022b7ee899a63efced879392a74f0bacbda54e4467e9f663220d173a10|https://raw.githubusercontent.com/phosphor-icons/web/v2.1.1/src/regular/Phosphor.ttf
+Lexend-Light.ttf|Lexend|OFL-1.1|07bf6dcb02fed0e414b268695c54089b9081aae30887da49fec61a60942ca567|https://raw.githubusercontent.com/googlefonts/lexend/7894f02b2e7eabc48595f1d4eff3b17b48c6e651/fonts/lexend/ttf/Lexend-Light.ttf
+Lexend-Regular.ttf|Lexend|OFL-1.1|e2082c28389e9871d5d77ae9163d5c0c1c259fe39bdac91f73d56a600b61f60f|https://raw.githubusercontent.com/googlefonts/lexend/7894f02b2e7eabc48595f1d4eff3b17b48c6e651/fonts/lexend/ttf/Lexend-Regular.ttf
+Lexend-Medium.ttf|Lexend|OFL-1.1|ac109d3848ff23f1dda6cdb2f5e5bdb335811967fc4fb60b5f7b9df5a301c5ba|https://raw.githubusercontent.com/googlefonts/lexend/7894f02b2e7eabc48595f1d4eff3b17b48c6e651/fonts/lexend/ttf/Lexend-Medium.ttf
+Lexend-SemiBold.ttf|Lexend|OFL-1.1|204875848cc7981290a75f8be0e64b335b6d8f6ec6cc3ea05d907a37adab8b7b|https://raw.githubusercontent.com/googlefonts/lexend/7894f02b2e7eabc48595f1d4eff3b17b48c6e651/fonts/lexend/ttf/Lexend-SemiBold.ttf

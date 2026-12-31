@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="text" data-play="from fade 0 in 400 even">
+  <path d="M3 4.12H21M12 4.12V9.75"/>
+  </g>
+  <g id="dots" data-play="from fade 0 after 150 in 300 even">
+  <rect x="10.88" y="13.12" width="2.25" height="2.25" rx="0.7" fill="currentColor" stroke="none"/>
+  <rect x="10.88" y="17.62" width="2.25" height="2.25" rx="0.7" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

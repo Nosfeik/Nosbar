@@ -1,0 +1,6 @@
+
+headerbar .title, headerbar .subtitle,
+.titlebar .title, .titlebar .subtitle { opacity: 0; }
+
+dialog headerbar .title, dialog headerbar .subtitle,
+dialog .titlebar .title, dialog .titlebar .subtitle { opacity: 0.75; }

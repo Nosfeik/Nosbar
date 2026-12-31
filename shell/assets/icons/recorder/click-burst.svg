@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer" data-play="scale 0.78 at 12 12 in 240">
+  <path d="M12 12L20.4 15.12 16.72 16.72 15.12 20.4Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="rays">
+  <path d="M8.64 15.12L6.07 18.19" data-play="from draw 0 after 90 in 260"/>
+  <path d="M7 11.76L3.01 11.9" data-play="from draw 0 after 90 in 260"/>
+  <path d="M8.35 8.35L5.52 5.52" data-play="from draw 0 after 90 in 260"/>
+  <path d="M11.76 7L11.9 3.01" data-play="from draw 0 after 90 in 260"/>
+  <path d="M15.12 8.64L18.19 6.07" data-play="from draw 0 after 90 in 260"/>
+  </g>
+</svg>

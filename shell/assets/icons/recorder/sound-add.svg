@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="note" data-play="turn -13 > 9 at 6.75 17.62 in 420">
+  <circle cx="6.75" cy="17.62" r="3"/>
+  <path d="M9.75 17.62V3.77C9.75 6.85 15.75 6.85 15.75 10.7"/>
+  </g>
+  <g id="plus">
+  <path d="M17.62 14.16V20.66M14.25 17.62H21"/>
+  </g>
+</svg>

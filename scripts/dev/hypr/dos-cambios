@@ -1,0 +1,13 @@
+#!/bin/bash
+# Two changes of the external monitor WAIT seconds apart, by hyprctl (what a plug, a lid or another program does)
+# or by nosbar's own command; what is left 4 s later must be the second one. Runs inside the session.
+how=$1; shift
+state() { hyprctl monitors -j | python3 -c "import json,sys; print(next((round(m['scale'],2) for m in json.load(sys.stdin) if m['name']=='HDMI-A-1'), 'none'))"; }
+put() { if [ $how = hyprctl ]; then hyprctl eval "hl.monitor({ output = \"HDMI-A-1\", mode = \"1920x1080@60\", position = \"2048x0\", scale = $1 })" >/dev/null; else nosbar outputs scale HDMI-A-1 $1 >/dev/null; sleep .15; nosbar outputs confirm >/dev/null; fi; }
+bad=0; n=0
+for w in "$@"; do
+  put 1; sleep 4.5
+  put 1.25; sleep $w; put 1.5; sleep .4; a=$(state); sleep 4.5; b=$(state)
+  n=$((n+1)); [ "$b" = 1.5 ] || bad=$((bad+1)); echo "$how wait $w: right after $a, later $b"
+done
+echo "$how: $bad undone of $n"

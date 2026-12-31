@@ -1,0 +1,30 @@
+#!/bin/bash
+# La lista de instalador/requisitos contra el código: que todo programa que se pide de verdad lo use la barra
+# (o el instalador, si es necesario), que las columnas estén completas y que las fuentes sean las que busca.
+set -euo pipefail
+repo=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
+mal=0
+no() { echo "$*" >&2; mal=1; }
+usa() { grep -rqF --include='*.rs' --include='*.lua' --exclude=guard.rs -- "$1" "$repo/shell/src" "$repo/hyprland"; }
+while IFS= read -r r; do
+  [[ $r && $r != \#* ]] || continue
+  IFS='|' read -r para clase prueba nombre _ _ _ _ es en url <<< "$r"
+  [[ $(tr -cd '|' <<< "$r" | wc -c) = 10 && $es && $en ]] || no "$nombre: le faltan columnas"
+  [[ $para = @(todos|gnome|hyprland|compilar|repo) && $clase = @(necesario|programa|fuente) ]] || no "$nombre: $para, $clase"
+  [[ $(cut -d'|' -f4-9 <<< "$r") != *'|-|'* ]] || [[ $url || $prueba = arch+* ]] || no "$nombre: no está en todas y no dice de dónde"
+  [[ $clase = programa ]] || continue
+  prueba=${prueba#*+}
+  for p in $(tr , ' ' <<< "${prueba#*:}"); do
+    case ${prueba%%:*}:$p in
+      # Los que no se llaman por su nombre: los abre D-Bus, systemd o la extensión.
+      extension:* | dato:* | exe:gnome-shell-calendar-server | exe:xdg-desktop-portal-gtk | cmd:asusctl) ;;
+      *) usa "$p" || no "$p: nada lo usa" ;;
+    esac
+  done
+done < "$repo/instalador/requisitos"
+while IFS='|' read -r f familia _; do
+  [[ $f && $f != \#* ]] || continue
+  usa "\"$familia\"" || no "$f: nada usa $familia"
+done < "$repo/packaging/fuentes"
+[[ $mal = 0 ]] && echo "requisitos: bien"
+exit "$mal"

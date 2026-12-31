@@ -1,0 +1,68 @@
+# Lo que nosbar usa y no trae, y cómo se llama su paquete en cada distribución. Lo lee revisar.sh.
+#
+# escritorio|clase|prueba|nombre|arch|debian|fedora|opensuse|para qué|en inglés|de dónde, si no hay paquete
+#
+# escritorio  todos, gnome o hyprland; compilar, si se compila en esa máquina, y repo, para lo de la extensión que
+#             un paquete ya trae compilado
+# clase       necesario, programa (opcional) o fuente (opcional)
+# prueba      cmd:PROGRAMA[,OTRO…]  basta con uno que esté en el PATH
+#             lib:libALGO.so.N      una biblioteca
+#             exe:PROGRAMA          uno que no va en el PATH (lib, libexec)
+#             dato:RUTA             un archivo dentro de alguna de XDG_DATA_DIRS
+#             fuente:FAMILIA        una fuente; las que trae el paquete no se cuentan
+#             extension:UUID        una extensión de GNOME
+# Antes de la prueba puede ir para qué máquina es: nvidia+, asus+ o arch+. En las demás ni se menciona.
+# «-» en una distribución: no lo tiene en sus repositorios.
+todos|necesario|lib:libxkbcommon.so.0|libxkbcommon|libxkbcommon|libxkbcommon0|libxkbcommon|libxkbcommon0|el teclado|the keyboard|
+todos|necesario|lib:libgcc_s.so.1|libgcc|libgcc|libgcc-s1|libgcc|libgcc_s1|el binario|the binary|
+gnome|necesario|cmd:gnome-shell|gnome-shell|gnome-shell|gnome-shell|gnome-shell|gnome-shell|GNOME|GNOME|
+hyprland|necesario|cmd:Hyprland|hyprland|hyprland|hyprland|-|hyprland|Hyprland|Hyprland|https://wiki.hypr.land/Getting-Started/Installation/
+hyprland|necesario|cmd:start-hyprland|start-hyprland|hyprland|hyprland|-|hyprland|abrir la sesión|opening the session|https://wiki.hypr.land/Getting-Started/Installation/
+todos|necesario|cmd:gjs|gjs|gjs|gjs|gjs|gjs|la instalación|the installation|
+todos|necesario|cmd:gsettings|gsettings|glib2|libglib2.0-bin|glib2|glib2-tools|los ajustes del escritorio|desktop settings|
+todos|necesario|cmd:fc-list|fontconfig|fontconfig|fontconfig|fontconfig|fontconfig|las fuentes|fonts|
+todos|necesario|cmd:pgrep|procps|procps-ng|procps|procps-ng|procps|la instalación|the installation|
+todos|necesario|cmd:diff|diffutils|diffutils|diffutils|diffutils|diffutils|la instalación|the installation|
+compilar|necesario|cmd:cargo|cargo|rust|cargo|cargo|cargo|compilar|building|https://rustup.rs
+compilar|necesario|cmd:cc|cc|gcc|build-essential|gcc|gcc|compilar|building|
+compilar|necesario|lib:libxkbcommon.so|libxkbcommon.so|libxkbcommon|libxkbcommon-dev|libxkbcommon-devel|libxkbcommon-devel|compilar|building|
+repo|necesario|cmd:glib-compile-schemas|glib-compile-schemas|glib2|libglib2.0-bin|glib2|glib2-tools|compilar|building|
+repo|necesario|cmd:gi-compile-repository|gi-compile-repository|glib2-devel|libglib2.0-dev-bin|glib2-devel|glib2-devel|compilar|building|
+gnome|programa|extension:dash-to-dock@micxgx.gmail.com|Dash to Dock|-|gnome-shell-extension-dashtodock|gnome-shell-extension-dash-to-dock|-|el dock|the dock|https://extensions.gnome.org/extension/307/dash-to-dock/
+hyprland|programa|exe:xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland|-|xdg-desktop-portal-hyprland|compartir y grabar la pantalla|sharing and recording the screen|https://github.com/hyprwm/xdg-desktop-portal-hyprland
+hyprland|programa|exe:xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|abrir y guardar archivos|open and save dialogs|
+hyprland|programa|dato:xdg-desktop-portal/portals/gnome.portal|xdg-desktop-portal-gnome|xdg-desktop-portal-gnome|xdg-desktop-portal-gnome|xdg-desktop-portal-gnome|xdg-desktop-portal-gnome|el acento en las aplicaciones abiertas|accent color in open apps|
+hyprland|programa|exe:hyprpolkitagent|hyprpolkitagent|hyprpolkitagent|hyprpolkitagent|-|hyprpolkitagent|permisos de administrador|admin prompts|https://github.com/hyprwm/hyprpolkitagent
+hyprland|programa|cmd:wl-copy|wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard|copiar al portapapeles|copying to the clipboard|
+hyprland|programa|cmd:grim|grim|grim|grim|grim|grim|capturas|screenshots|
+hyprland|programa|cmd:slurp|slurp|slurp|slurp|slurp|slurp|escoger una región|picking a region|
+hyprland|programa|cmd:hyprlock|hyprlock|hyprlock|hyprlock|-|hyprlock|bloqueo de respaldo|spare lock screen|https://github.com/hyprwm/hyprlock
+hyprland|programa|lib:libpam.so.0|libpam|pam|libpam0g|pam-libs|pam|la contraseña del bloqueo|the lock screen's password|
+hyprland|programa|lib:libEGL.so.1|libEGL|libglvnd|libegl1|libglvnd-egl|libglvnd|transiciones del fondo|wallpaper transitions|
+hyprland|programa|lib:libGLESv2.so.2|libGLESv2|libglvnd|libgles2|libglvnd-gles|libglvnd|transiciones del fondo|wallpaper transitions|
+hyprland|programa|lib:libgbm.so.1|libgbm|mesa|libgbm1|mesa-libgbm|libgbm1|transiciones del fondo|wallpaper transitions|
+hyprland|programa|cmd:pw-dump|pw-dump|pipewire|pipewire-bin|pipewire-utils|pipewire-tools|quién usa el micrófono y la cámara|who uses the microphone and camera|
+hyprland|programa|cmd:nm-connection-editor|nm-connection-editor|nm-connection-editor|nm-connection-editor|nm-connection-editor|NetworkManager-connection-editor|redes de empresa|company networks|
+hyprland|programa|exe:gnome-shell-calendar-server|gnome-shell-calendar-server|gnome-shell|gnome-shell|gnome-shell|gnome-shell-calendar|eventos del calendario|calendar events|
+todos|programa|lib:libpulse.so.0|libpulse|libpulse|libpulse0|pulseaudio-libs|libpulse0|volumen|volume|
+todos|programa|cmd:pactl|pactl|libpulse|pulseaudio-utils|pulseaudio-utils|pulseaudio-utils|sonido por aplicación|sound per app|
+todos|programa|cmd:pw-play|pw-play|pipewire-audio|pipewire-bin|pipewire-utils|pipewire-tools|sonidos|sounds|
+todos|programa|cmd:nmcli|nmcli|networkmanager|network-manager|NetworkManager|NetworkManager|Wi-Fi y VPN|Wi-Fi and VPN|
+todos|programa|cmd:iw|iw|iw|iw|iw|iw|señal del Wi-Fi|Wi-Fi signal|
+todos|programa|cmd:curl|curl|curl|curl|curl|curl|clima y portadas|weather and covers|
+todos|programa|cmd:xdg-open|xdg-utils|xdg-utils|xdg-utils|xdg-utils|xdg-utils|abrir archivos y enlaces|opening files and links|
+todos|programa|cmd:notify-send|notify-send|libnotify|libnotify-bin|libnotify|libnotify-tools|avisos|notices|
+todos|programa|cmd:kitty,foot,ptyxis,ghostty,alacritty,wezterm,gnome-terminal,kgx,konsole,xterm|terminal|kitty|kitty|kitty|kitty|aplicaciones de terminal|terminal apps|
+todos|programa|cmd:gpu-screen-recorder|gpu-screen-recorder|gpu-screen-recorder|-|-|gpu-screen-recorder|grabar la pantalla|screen recording|https://git.dec05eba.com/gpu-screen-recorder/about/
+todos|programa|cmd:ffmpeg|ffmpeg|ffmpeg|ffmpeg|ffmpeg-free|ffmpeg|editor de la grabadora|recorder editor|
+todos|programa|cmd:tesseract|tesseract|tesseract tesseract-data-eng tesseract-data-spa|tesseract-ocr tesseract-ocr-eng tesseract-ocr-spa|tesseract tesseract-langpack-spa|tesseract-ocr tesseract-ocr-traineddata-eng tesseract-ocr-traineddata-spa|leer texto de una captura|text from a screenshot|
+todos|programa|arch+cmd:checkupdates|pacman-contrib|pacman-contrib|-|-|-|actualizaciones pendientes|pending updates|
+todos|programa|nvidia+cmd:nvidia-smi|nvidia-smi|nvidia-utils|-|-|-|métricas de la NVIDIA|NVIDIA metrics|https://www.nvidia.com/drivers
+todos|programa|asus+cmd:asusctl|asusctl|asusctl|-|-|-|perfiles y ventiladores ROG|ROG profiles and fans|https://asus-linux.org
+todos|fuente|fuente:Roboto Condensed|Roboto Condensed|ttf-roboto|fonts-roboto-unhinted|google-roboto-condensed-fonts|google-roboto-fonts|la barra de arriba|the top bar|https://fonts.google.com/specimen/Roboto+Condensed
+todos|fuente|fuente:Phosphor-Bold|Phosphor-Bold|-|-|-|-|los íconos|icons|https://github.com/phosphor-icons/web/tree/v2.1.1/src/bold
+todos|fuente|fuente:Ubuntu Nerd Font|Ubuntu Nerd Font|ttf-ubuntu-nerd|-|-|-|la barra lateral|the side bar|https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Ubuntu.tar.xz
+todos|fuente|fuente:Mononoki Nerd Font|Mononoki Nerd Font|ttf-mononoki-nerd|-|-|-|la barra lateral|the side bar|https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Mononoki.tar.xz
+todos|fuente|fuente:Lexend|Lexend|-|-|-|-|el estilo Píldora|the Píldora style|https://github.com/googlefonts/lexend
+todos|fuente|fuente:Phosphor|Phosphor|-|-|-|-|los íconos del estilo Píldora|icons of the Píldora style|https://github.com/phosphor-icons/web/tree/v2.1.1/src/regular
+todos|fuente|fuente:Noto Color Emoji|Noto Color Emoji|noto-fonts-emoji|fonts-noto-color-emoji|google-noto-color-emoji-fonts|google-noto-coloremoji-fonts|los emojis|emojis|

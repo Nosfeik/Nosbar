@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="edge">
+  <path d="M3 7.5V4.5A1.5 1.5 0 0 1 4.5 3H7.1M16.5 3H19.5A1.5 1.5 0 0 1 21 4.5V7.5M21 16.5V19.5A1.5 1.5 0 0 1 19.5 21H16.5M7.5 21H4.5A1.5 1.5 0 0 1 3 19.5V16.5"/>
+  <path d="M10.88 3H13.12M10.88 21H13.12M3 10.88V13.12M21 10.88V13.12"/>
+  </g>
+  <g id="file" data-play="from move 0 -5.8 in 360">
+  <path d="M8.6 7.4H12.5L15.4 10.3V16.6H8.6Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+</svg>

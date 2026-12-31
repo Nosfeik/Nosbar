@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="walls">
+  <path d="M3 4.12V19.88M21 4.12V19.88"/>
+  </g>
+  <g id="ruler">
+  <path d="M3 12H21M7.5 12V15.4M12 12V16.5M16.5 12V15.4" data-play="from draw 0 in 380 even"/>
+  </g>
+</svg>

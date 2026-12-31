@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="13.5" r="7.5"/>
+  <g id="button" data-play="move 0 1.125 in 160">
+  <path d="M9.75 3H14.25"/>
+  </g>
+  <g id="hand" data-play="from turn -360 at 12 13.5 in 440">
+  <path d="M12 9.75V13.5L14.4 15.3"/>
+  </g>
+</svg>

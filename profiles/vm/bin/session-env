@@ -1,0 +1,22 @@
+# shellcheck shell=sh
+# Sourced by session-exec, after im-config/im-launch. Only does something in a
+# VM (the laptop profile has no session-env), even if this profile is copied around.
+virt=$(systemd-detect-virt 2>/dev/null || true)
+if [ "$virt" = oracle ]; then
+    # Resolve bare kitty commands (including Terminal=true desktop entries)
+    # through the VM wrapper. It execs /usr/bin/kitty to avoid recursion.
+    export PATH="${XDG_CONFIG_HOME:-$HOME/.config}/i3-local/bin:$PATH"
+fi
+case "$virt" in
+    ""|none) ;;
+    *)
+        # GTK4 apps crash (VMware) or never map (VirtualBox) with Kali's
+        # ibus-gtk4 and no ibus-daemon after apt updates GTK/glib. The IM choice
+        # comes from im-config, /etc/environment or Gtk/IMModule in XSETTINGS.
+        # Keep real input-method sessions (this user's daemon) intact.
+        if ! pgrep -u "$(id -u)" -x 'ibus-daemon|fcitx|fcitx5|uim-xim|scim|nimf|hime|gcin' >/dev/null 2>&1; then
+            export GTK_IM_MODULE=simple
+        fi
+        ;;
+esac
+unset virt

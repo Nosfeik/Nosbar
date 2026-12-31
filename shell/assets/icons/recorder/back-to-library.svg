@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="arrow" data-play="move 1.5 0 > -1.5 0 in 360">
+  <path d="M7.3 6.35L3 12.11 7.3 17.84"/>
+  </g>
+  <g id="tiles">
+  <rect x="10.88" y="6.38" width="4.5" height="4.5" rx="0.75" fill="currentColor" stroke="none"/>
+  <rect x="10.88" y="13.12" width="4.5" height="4.5" rx="0.75" fill="currentColor" stroke="none"/>
+  <rect x="17.62" y="6.38" width="4.5" height="4.5" rx="0.75" fill="currentColor" stroke="none"/>
+  <rect x="17.62" y="13.12" width="4.5" height="4.5" rx="0.75" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

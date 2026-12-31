@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="mark1" data-play="move 1.5 -1.5 in 340">
+  <path d="M6.38 3V16.02A1.61 1.61 0 0 0 7.98 17.62H21"/>
+  </g>
+  <g id="mark2" data-play="move -1.5 1.5 in 340">
+  <path d="M3 6.38H16.02A1.61 1.61 0 0 1 17.62 7.98V21"/>
+  </g>
+</svg>

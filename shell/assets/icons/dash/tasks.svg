@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<g id="done"><path data-play="from draw 0 in 170" d="M3 5.7l1.61 1.61 3.13 -3.32"/><path data-play="from draw 0 after 110 in 170" d="M3 12.45l1.61 1.61 3.13 -3.32"/></g>
+<g id="pending"><circle cx="5.4" cy="18.75" r="1.3" fill="currentColor" stroke="none" data-pose="scale 0 at 5.4 18.75 after 150 in 100"/><path visibility="hidden" data-pose="fade 1 after 190 in 40" data-play="from draw 0 after 230 in 200" d="M3 19.2l1.61 1.61 3.13 -3.32"/></g>
+<g id="lines"><path d="M12 5.25h9"/><path d="M12 12h9"/><path d="M12 18.75h9"/></g>
+</svg>

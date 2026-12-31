@@ -1,0 +1,99 @@
+/* La ventana no toma nada del tema de GTK: primero se borra todo y luego va lo suyo. Los colores
+   (--fondo, --texto, --acento…) los pone aspecto.js. */
+* { all: unset; }
+
+window {
+  color: var(--texto);
+  background-color: var(--fondo);
+  font-family: "Roboto Condensed", "Adwaita Sans", "Cantarell", "Noto Sans", sans-serif;
+  font-size: 15px;
+  -gtk-icon-size: 16px;
+}
+window.csd {
+  border-radius: 24px;
+  box-shadow: 0 2px 14px 2px rgba(10, 12, 20, .32), 0 0 0 1px alpha(var(--texto), .10);
+}
+window.csd.tiled, window.csd.maximized, window.csd.fullscreen, window.csd.tiled-top, window.csd.tiled-bottom,
+window.csd.tiled-left, window.csd.tiled-right { border-radius: 0; box-shadow: none; }
+
+.titulo { font-size: 22px; font-weight: bold; }
+.marca { font-size: 40px; font-weight: bold; }
+.fuerte { font-weight: bold; }
+.tenue { color: var(--texto2); }
+.apagado { color: var(--texto3); }
+.acento { color: var(--acento); }
+.rojo { color: var(--rojo); }
+.amarillo { color: var(--amarillo); }
+.cifra { font-feature-settings: "tnum"; }
+
+button { transition: background-color 160ms, color 160ms; border-radius: 9999px; }
+button:focus-visible, .registro:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* La isla: una cápsula con botones. */
+.isla { padding: 6px; border-spacing: 4px; }
+.isla button { min-height: 48px; padding: 0 22px; font-size: 16px; font-weight: bold; }
+.isla button.redondo { min-width: 48px; padding: 0; }
+.isla button:focus-visible { outline-offset: -3px; }
+.isla button:hover { background-color: var(--boton); }
+.isla button:active { background-color: var(--encima); }
+.isla button.principal { color: var(--sobre); background-color: var(--acento); }
+.isla button.principal:hover { background-color: mix(var(--acento), var(--texto), .12); }
+.isla button.principal:active { background-color: mix(var(--acento), var(--fondo), .14); }
+.isla button.principal:focus-visible { outline-color: var(--sobre); outline-offset: -5px; }
+.isla button.espera { color: var(--texto3); background-color: var(--boton); }
+.isla button.peligro { color: var(--fondo); background-color: var(--rojo); }
+.isla button.peligro:hover { background-color: mix(var(--rojo), var(--texto), .12); }
+.isla button.peligro:focus-visible { outline-color: var(--fondo); outline-offset: -5px; }
+.isla button > box { border-spacing: 10px; }
+.isla.hilo { padding: 14px 28px; }
+
+button.suelto { min-width: 36px; min-height: 36px; color: var(--texto2); }
+button.suelto:hover { color: var(--texto); background-color: var(--boton); }
+button.suelto:active { background-color: var(--encima); }
+button.suelto:checked { color: var(--sobre); background-color: var(--acento); }
+
+/* Revisión y pasos. */
+.lista { border-spacing: 0; }
+.renglon { min-height: 34px; border-spacing: 12px; padding-right: 8px; }
+.renglon > icono { transition: opacity 200ms, color 200ms; }
+.entra { animation: entra 320ms cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+
+/* Opciones. */
+.carta { background-color: var(--tarjeta); border-radius: 18px; padding: 12px 10px 10px; }
+.carta:hover { background-color: var(--boton); }
+.carta:checked { color: var(--sobre); background-color: var(--acento); }
+.carta > box { border-spacing: 8px; }
+.muestra { min-width: 30px; min-height: 30px; margin: 5px; color: var(--sobre); background-color: var(--suyo); }
+.muestra:hover { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--encima); }
+.muestra:checked { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--texto); }
+.muestra:focus-visible { outline-offset: 5px; }
+.muestra icono { transition: opacity 160ms; }
+.tramo { background-color: var(--tarjeta); border-radius: 9999px; padding: 4px; }
+.tramo button { min-height: 34px; padding: 0 16px; font-weight: bold; }
+.tramo button:hover { background-color: var(--boton); }
+.tramo button:checked { color: var(--sobre); background-color: var(--acento); }
+.tecla {
+  min-width: 14px; min-height: 24px; padding: 0 6px; font-size: 13px; font-weight: bold;
+  color: var(--texto2); background-color: var(--boton); border-radius: 7px;
+}
+
+/* El registro. */
+.registro { background-color: var(--tarjeta); border-radius: 16px; }
+.registro textview, .registro textview text {
+  font-family: "Ubuntu Mono", "Adwaita Mono", monospace; font-size: 12.5px; color: var(--texto2); caret-color: transparent;
+}
+.registro textview text selection { color: var(--sobre); background-color: var(--acento); }
+
+scrollbar { transition: opacity 200ms; }
+scrollbar slider { min-width: 4px; min-height: 28px; border-radius: 9999px; background-color: var(--texto3); margin: 2px; }
+scrollbar.overlay-indicator:not(.hovering) slider { opacity: .7; }
+undershoot.bottom { background: linear-gradient(to top, var(--fondo), alpha(var(--fondo), 0) 30px); }
+undershoot.top { background: linear-gradient(to bottom, var(--fondo), alpha(var(--fondo), 0) 30px); }
+.registro undershoot.bottom { background: linear-gradient(to top, var(--tarjeta), alpha(var(--tarjeta), 0) 30px); }
+.registro undershoot.top { background: linear-gradient(to bottom, var(--tarjeta), alpha(var(--tarjeta), 0) 30px); }
+
+.quieto, .quieto * { transition: none; animation: none; }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="page">
+  <rect x="3" y="5.25" width="18" height="15.75" rx="1.5"/>
+  <path d="M3 10.5H21" data-play="from draw 0.2 in 300"/>
+  </g>
+  <g id="rings" data-play="from move 0 1.125 in 260">
+  <path d="M7.5 3V6.38M16.5 3V6.38"/>
+  </g>
+</svg>

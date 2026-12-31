@@ -1,0 +1,62 @@
+/* GTK4/libadwaita en la sesión i3 con el estilo Midnight. theme-mono lo copia a
+   ~/.config/gtk-4.0/gtk.css en lugar de gtk4.css. Claro: el mismo de gtk4.css
+   (Midnight no tiene claro). Oscuro: colores de Midnight (refact0r/midnight-discord). */
+:root {
+  --accent-bg-color: #1d4ed8;
+  --accent-fg-color: #fdfdfd;
+  --accent-color: #1d4ed8;
+  --window-bg-color: #fdfdfd;
+  --window-fg-color: #1f1f1f;
+  --view-bg-color: #fdfdfd;
+  --view-fg-color: #1f1f1f;
+  --headerbar-bg-color: #f5f5f5;
+  --headerbar-fg-color: #1f1f1f;
+  --headerbar-backdrop-color: #fdfdfd;
+  --sidebar-bg-color: #f5f5f5;
+  --sidebar-fg-color: #1f1f1f;
+  --sidebar-backdrop-color: #f9f9f9;
+  --secondary-sidebar-bg-color: #f9f9f9;
+  --secondary-sidebar-fg-color: #1f1f1f;
+  --card-bg-color: #f3f3f3;
+  --card-fg-color: #1f1f1f;
+  --dialog-bg-color: #ffffff;
+  --dialog-fg-color: #1f1f1f;
+  --popover-bg-color: #ffffff;
+  --popover-fg-color: #1f1f1f;
+  --destructive-bg-color: #c01c28;
+  --destructive-color: #c01c28;
+  --success-color: #1f8a54;
+  --warning-color: #946300;
+  --error-color: #c01c28;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-bg-color: #46aec5;
+    --accent-fg-color: #16181d;
+    --accent-color: #46aec5;
+    --window-bg-color: #16181d;
+    --window-fg-color: #edf0f8;
+    --view-bg-color: #16181d;
+    --view-fg-color: #edf0f8;
+    --headerbar-bg-color: #1c1f26;
+    --headerbar-fg-color: #edf0f8;
+    --headerbar-backdrop-color: #16181d;
+    --sidebar-bg-color: #1c1f26;
+    --sidebar-fg-color: #edf0f8;
+    --sidebar-backdrop-color: #1c1f26;
+    --secondary-sidebar-bg-color: #1c1f26;
+    --secondary-sidebar-fg-color: #edf0f8;
+    --card-bg-color: #23272f;
+    --card-fg-color: #edf0f8;
+    --dialog-bg-color: #23272f;
+    --dialog-fg-color: #edf0f8;
+    --popover-bg-color: #23272f;
+    --popover-fg-color: #edf0f8;
+    --destructive-bg-color: #da7d9b;
+    --destructive-color: #da7d9b;
+    --success-color: #4ab494;
+    --warning-color: #c9ab56;
+    --error-color: #da7d9b;
+  }
+}

@@ -1,0 +1,805 @@
+#!/usr/bin/env python3
+"""How smooth nosbar is: walks all of it with its own commands while `nosbar probe` writes down every
+frame, and makes the tables.
+
+  mide sesion NAME [-o FILE] [--only RE] [--rest S]   in a Hyprland of its own (../hypr/sesion: 2560x1600 at 1.25,
+                                    240 Hz) with the binary of this tree; with the pointer too (hover, scroll).
+                                    AJUSTES=settings.toml: start from those. --keep: leave it running.
+                                    --perfil: also who the time goes to (needs cc and addr2line)
+  mide real [-o FILE] [--only RE]   the bar of this session, on this screen: about a minute, after a countdown.
+                                    Nothing is typed or clicked, and at the end (or at a Ctrl+C) the wallpaper and all
+                                    the settings are what they were
+  mide real --nadie [-o FILE] ...   the same, saying that nobody is at the machine: everything is opened, the launcher,
+                                    the power page and the capture bar too, and closed again without a key
+  mide tabla FILE [--antes FILE] [-n N]   the ranking, worst first; against an earlier run
+  mide compara BEFORE AFTER [-n N]  two runs side by side, by what each step gained; take both with the machine quiet
+  mide perfil FILE STEP             the functions of a step (a regular expression) of a run with --perfil
+
+On the real screen somebody may be typing: only what no key does something lasting in is opened (`KEPT`, `SKIPPED`),
+and it doesn't start while the screen is locked or something is recorded.
+
+On the real screen the camera is not opened either: neither the page of the recorder in Ajustes, nor a search that
+finds a row of it, nor the capture bar with the camera and its preview on.
+
+It never locks, records, tells the phone anything or moves a real level.
+"""
+import argparse, bisect, collections, contextlib, ctypes, json, os, re, signal, socket, struct, subprocess, sys, threading, time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+RT = os.environ.get('XDG_RUNTIME_DIR', '')
+
+# ------------------------------------------------------------------ the bar
+
+
+def ask(*args, wait=20):
+    """What the bar answers to a command, or None if it says no."""
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(wait)
+    s.connect(RT + '/nosbar.sock')
+    s.sendall(json.dumps(args).encode() + b'\n')
+    out = b''
+    while not out.endswith(b'\n'):
+        d = s.recv(1 << 20)
+        if not d:
+            break
+        out += d
+    s.close()
+    out = out.decode().strip()
+    if out.startswith('error: '):
+        log(f'  no: {" ".join(args)}: {out[7:]}')
+        return None
+    return out if out == 'ok' or not out else json.loads(out)
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def walls():
+    return [w for row in (ask('dump', 'wallpapers') or {}).get('rows', []) for w in row]
+
+
+def bar_pid():
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(RT + '/nosbar.sock')
+    return struct.unpack('3i', s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0]
+
+
+def busy(pid):
+    """Milliseconds of processor so far: the UI thread, all of it."""
+    of = lambda t: int(open(f'/proc/{pid}/task/{t}/schedstat').read().split()[0]) / 1e6
+    total = 0
+    for t in os.listdir(f'/proc/{pid}/task'):
+        with contextlib.suppress(OSError):
+            total += of(t)
+    return of(pid), total
+
+
+class Work:
+    """Millions of instructions the UI thread has run: the same whatever the clock of the machine is and
+    whoever else is using it, so two runs can be told apart with it when their times can't."""
+    def __init__(self, pid):
+        attr = bytearray(128)
+        struct.pack_into('IIQ', attr, 0, 0, len(attr), 1)
+        struct.pack_into('Q', attr, 40, 1 << 5 | 1 << 6)  # not the kernel's, nor a hypervisor's
+        self.fd = ctypes.CDLL(None).syscall(298, (ctypes.c_char * len(attr)).from_buffer(attr), pid, -1, -1, 0) if os.uname().machine == 'x86_64' else -1
+
+    def __call__(self):
+        return struct.unpack('Q', os.read(self.fd, 8))[0] / 1e6 if self.fd >= 0 else 0.0
+
+
+# On the real screen, what is opened. A menu takes the keyboard: whoever was typing goes on in it, with a
+# Tab and an Enter as in a terminal. In these, that is a setting at most, and those are put back.
+SAFE_PAGES = ['bar', 'dock', 'workspaces', 'animations']
+KEPT = re.compile('|'.join([
+    r'rest', r'notification ', r'osd ', r'ajustes (opens|closes|search|search ends)$',
+    r'ajustes to (' + '|'.join(SAFE_PAGES) + ')$', r'\(ajustes, dock', r'theme.*(only the bar|all open)$', r'(own )?accent', r'wallpaper ']))
+SKIPPED = [
+    ('the power page', 'Enter turns the machine off'),
+    ('the launcher', 'Enter opens an app'),
+    ('the clipboard and the emoji', 'Enter copies, Delete deletes'),
+    ('the notes and the kanban', 'they write what is typed'),
+    ('the tools', 'one letter runs one'),
+    ('the shortcuts', 'Enter changes one'),
+    ('the dashboard and its tabs (metrics, ROG, wallpapers)', 'Space plays music; Tab and Enter turn things on and off'),
+    ('every small menu (Wi-Fi, Bluetooth, sound, clock, battery, updates, controls, VPN, modes, tray, Claude)', 'the network, the volume, the timer, an update'),
+    ('the dock and its menu', 'it makes the windows smaller, and a click there may close an app'),
+    ('Super+Tab', 'Enter goes to another workspace'),
+    ('the capture bar', 'Enter takes one'),
+    ('the welcome window', 'a click writes settings'),
+    ('the recorder in Ajustes, in its page or in a search', 'it opens the camera to ask what sizes it has'),
+    ('Ajustes: all but ' + ', '.join(SAFE_PAGES), 'they move the network, the sound, the screen or the windows'),
+]
+
+
+class Walk:
+    def __init__(self, real, only, rest, nobody=False):
+        self.nobody = nobody
+        self.real, self.only, self.rest = real, re.compile(only or ''), rest
+        self.pid, self.cpu, self.note, self.skipped = bar_pid(), {}, [], []
+        self.k, self.t0 = 1.25 if real else 1.0, time.monotonic()
+        self.work = Work(self.pid)
+        self.settings = ask('dump', 'settings') or {}
+        self.file = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'nosbar/settings.toml')
+        self.bytes = open(self.file, 'rb').read() if os.path.exists(self.file) else None
+        ask('wallpaper', 'list')
+        time.sleep(.5)
+        self.wall = self.showing()
+        self.out = (ask('dump', 'wm') or {}).get('focused_output') or self.first_output()
+
+    def first_output(self):
+        try:
+            mons = json.loads(subprocess.run(['hyprctl', '-j', 'monitors'], capture_output=True).stdout)
+            return next((m['name'] for m in mons if m.get('focused')), mons[0]['name'])
+        except (OSError, ValueError, IndexError):
+            return 'eDP-1'
+
+    def showing(self):
+        return next((r['path'] for r in walls() if r['active']), None)
+
+    def get(self, key):
+        v = self.settings
+        if key in v:
+            return v[key]
+        for part in key.split('.'):
+            v = v.get(part) if isinstance(v, dict) else None
+        return v
+
+    # ---- steps
+
+    def sleep(self, ms):
+        time.sleep(ms * self.k / 1000)
+
+    def step(self, name, *cmd, ms=600, wait=20):
+        """Mark `name`, say `cmd` (or call it) and let it be seen for `ms`."""
+        if self.real and not self.nobody and not KEPT.match(name):
+            return None
+        if self.real and locked() is not False:
+            log('the screen was locked')
+            raise KeyboardInterrupt
+        if not self.only.search(name):
+            if cmd and not callable(cmd[0]):
+                ask(*cmd)
+                time.sleep(.25)
+            return None
+        ask('probe', 'mark', name)
+        # The time of the day, and the one of the dump.
+        print(f'{time.strftime("%H:%M:%S")}  {time.monotonic() - self.t0:7.2f} s  {name}', flush=True)
+        c0 = *busy(self.pid), self.work()
+        r = cmd[0]() if cmd and callable(cmd[0]) else ask(*cmd, wait=wait) if cmd else 'ok'
+        if r is None:
+            self.skipped.append(name)
+        self.sleep(ms)
+        c1 = *busy(self.pid), self.work()
+        self.cpu[name] = [round(b - a, 1) for a, b in zip(c0, c1)]
+        return r
+
+    def between(self):
+        ask('probe', 'mark', '-')
+
+    def around(self, name, open_, close, ms=600, shut=420):
+        self.step(name + ' opens', *open_, ms=ms)
+        self.step(name + ' closes', *close, ms=shut)
+        self.between()
+
+    def ev(self, script):
+        """The pointer of a test session."""
+        return lambda: 'ok' if subprocess.run([sys.executable, '-I', HERE + '/../hypr/ev.py', 'manda', script]).returncode == 0 else None
+
+    def walk(self):
+        close = ('notch', 'close')
+        ask('close-all')
+        time.sleep(.5)
+        self.step('rest', ms=self.rest * 1000 / self.k)
+        self.between()
+        for p in ['launcher', 'clipboard', 'emoji', 'notes', 'tools', 'keys', 'power', 'widgets']:
+            self.around(f'notch {p}', ('notch', 'open', p), close)
+        # From one tab of the dashboard to the next, and from a page to another.
+        self.step('dash opens', 'notch', 'open', 'widgets')
+        for p in ['wallpapers', 'metrics', 'kanban', 'rog', 'widgets']:
+            self.step(f'dash to {p}', 'notch', 'open', p, ms=550)
+        self.step('dash to night', 'notch', 'open', 'night', ms=500)
+        self.step('dash closes', *close, ms=420)
+        self.between()
+        self.step('page launcher opens', 'notch', 'open', 'launcher', ms=450)
+        self.step('page launcher to clipboard', 'notch', 'open', 'clipboard', ms=500)
+        self.step('page closes', *close, ms=420)
+        self.between()
+        for p in ['wifi', 'bluetooth', 'sound', 'clock', 'updates', 'battery', 'controls', 'presets', 'vpn', 'tray', 'claude']:
+            self.around(f'menu {p}', ('notch', 'open', p), close, ms=500, shut=350)
+        self.step('menu sound opens (2)', 'notch', 'open', 'sound', ms=450)
+        self.step('menu sound to wifi', 'notch', 'open', 'wifi', ms=500)
+        self.step('menu closes (2)', *close, ms=350)
+        self.between()
+        # Over the windows.
+        i = self.step('notification comes', self.post, ms=900)
+        if i:
+            self.step('notification goes', 'notify', 'close', str(i), ms=500)
+        self.between()
+        self.step('osd volume', 'probe', 'osd', 'volume', ms=700)
+        self.step('osd brightness', 'probe', 'osd', 'brightness', ms=700)
+        self.step('osd goes', ms=1600 / self.k)
+        self.between()
+        # Called without a pointer over it, it leaves at once: it comes and goes as when it is pinned.
+        self.dock('always')
+        self.step('dock comes', 'settings', 'set', 'dock.hide', 'never', ms=600)
+        self.step('dock menu opens', 'dock', 'menu', self.out, ms=500)
+        self.step('dock menu closes', 'dock', 'menu', self.out, ms=400)
+        self.step('dock goes', 'settings', 'set', 'dock.hide', 'always', ms=600)
+        self.dock(self.get('dock.hide'))
+        self.between()
+        self.step('switcher opens', 'switcher', 'open', ms=600)
+        self.step('switcher next', 'switcher', 'next', ms=350)
+        self.step('switcher closes', 'switcher', 'close', ms=450)
+        self.between()
+        self.capture()
+        self.ajustes()
+        self.step('welcome opens', 'open', 'welcome', ms=800)
+        self.step('welcome closes', 'close', 'welcome', ms=450)
+        self.between()
+        self.colours()
+        self.wallpaper()
+        if not self.real:
+            self.pointer()
+        # Nothing may be left moving.
+        time.sleep(1.5)
+        self.step('rest, after all of it', ms=min(self.rest, 10) * 1000 / self.k)
+
+    def dock(self, hide):
+        """Pinned, it takes its room and the windows of the screen get smaller: not under who is working."""
+        if hide and not (self.real and not self.nobody):
+            ask('settings', 'set', 'dock.hide', hide)
+            time.sleep(.5)
+
+    def post(self):
+        i = ask('probe', 'note')
+        if i is not None:
+            self.note.append(i)
+        return i
+
+    def capture(self):
+        # With them on it may show the picture of the camera.
+        if self.real and self.get('recorder.camera') is not False and self.get('recorder.camera.preview') is not False:
+            return self.skipped.append('capture bar')
+        # It answers when the capture is over: another thread waits for that.
+        t = threading.Thread(target=lambda: ask('screenshot', 'bar', wait=30), daemon=True)
+        self.step('capture bar opens', lambda: t.start() or 'ok', ms=1000)
+        self.step('capture bar closes', 'screenshot', 'snip', 'close', ms=600)
+        if t.ident:
+            t.join(3)
+        self.between()
+
+    def ajustes(self):
+        self.step('ajustes opens', 'settings', 'open', 'workspaces' if self.real and not self.nobody else 'general', ms=700)
+        for s in ['bar', 'dock', 'workspaces', 'windows', 'animations', 'display', 'network', 'bluetooth', 'sound', 'notifications', 'keyboard', 'power', 'wallpaper', 'recorder', 'other', 'general']:
+            # A row of the recorder on the screen, and the bar opens the camera to ask what it offers.
+            if s == 'recorder' and self.real:
+                self.skipped.append('ajustes to recorder')
+                continue
+            self.step(f'ajustes to {s}', 'settings', 'open', s, ms=330 if self.real else 450)
+
+        words = ['a', 'an', 'ani', 'anim', 'anima', 'anim', 'ani', 'an', 'a', '', 'b', 'ba', 'bar']
+        if self.real:
+            # None that brings a row of the recorder (nor the network's), which any single letter does.
+            words = ['doc', 'dock', 'doc', '', 'works', 'worksp', 'workspa', 'workspace', 'workspa', 'worksp', 'works']
+
+        def types():
+            for word in words:
+                if ask('settings', 'search', word) is None:
+                    return None
+                time.sleep(.09)
+            return 'ok'
+        self.step('ajustes search', types, ms=300)
+        self.step('ajustes search ends', 'settings', 'search', '', ms=400)
+        self.step('ajustes closes', 'settings', 'close', ms=450)
+        self.between()
+
+    def colours(self):
+        theme = self.get('bar.theme') or 'dark'
+        other = 'dark' if theme == 'light' else 'light'
+        accent = self.get('notch.accent') or 'system'
+        # The palette of the bar says which accent counts: with one that has its own it is another key.
+        own = self.get('notch.palette_accent') if self.get('notch.palette') == 'midnight' else None
+        self.step('theme, only the bar', 'theme', other, ms=700)
+        self.step('theme back, only the bar', 'theme', theme, ms=700)
+        self.between()
+        self.dock('never')
+        self.step('(ajustes, dock and a notification)', 'settings', 'open', 'bar', ms=500)
+        self.post()
+        time.sleep(.6)
+        self.step('theme, all open', 'theme', other, ms=800)
+        self.step('theme back, all open', 'theme', theme, ms=800)
+        to = 'wallpaper' if accent != 'wallpaper' else 'system'
+        self.step('accent, ajustes open', 'settings', 'set', 'notch.accent', to, ms=600)
+        self.step('accent back, ajustes open', 'settings', 'set', 'notch.accent', accent, ms=600)
+        if own:
+            self.step('own accent, ajustes open', 'settings', 'set', 'notch.palette_accent', 'green' if own != 'green' else 'blue', ms=600)
+            self.step('own accent back, ajustes open', 'settings', 'set', 'notch.palette_accent', own, ms=600)
+        ask('settings', 'close')
+        self.dock(self.get('dock.hide'))
+        self.unpost()
+        time.sleep(.4)
+        self.between()
+        self.step('(the dashboard)', 'notch', 'open', 'widgets', ms=600)
+        self.step('theme, dashboard open', 'theme', other, ms=800)
+        self.step('theme back, dashboard open', 'theme', theme, ms=800)
+        if not self.real and self.only.search('material, dashboard open'):
+            # Ink to glass and back, or the other way around.
+            look = self.get('notch.palette') or 'nosbar'
+            self.step('material, dashboard open', 'settings', 'set', 'notch.palette', 'nosbar' if look == 'glass' else 'glass', ms=1600)
+            self.step('material back, dashboard open', 'settings', 'set', 'notch.palette', look, ms=1600)
+        self.step('(closes)', 'notch', 'close', ms=400)
+        self.between()
+
+    def wallpaper(self):
+        if not self.wall:
+            return self.skipped.append('wallpaper')
+        self.step('wallpaper changes', 'wallpaper', 'next', ms=1800)
+        self.step('wallpaper back', 'wallpaper', 'file', self.wall, ms=1800)
+        self.between()
+
+    def pointer(self):
+        """What only a pointer does: a test session has one of its own."""
+        w = 2048
+        sweep = lambda y, x0, x1, n=60, pause=8: '; '.join(f'move {x0 + (x1 - x0) * i // n} {y}; sleep {pause}' for i in range(n + 1))
+        self.step('hover the bar', self.ev(sweep(20, 10, w - 10, 160)), ms=300)
+        self.step('hover leaves the bar', self.ev('move 1000 700'), ms=300)
+        self.between()
+        down = lambda x, y0, y1, n=60, pause=8: '; '.join(f'move {x} {y0 + (y1 - y0) * i // n}; sleep {pause}' for i in range(n + 1))
+        for p in ['launcher', 'widgets', 'wallpapers', 'emoji', 'clipboard']:
+            self.step(f'({p})', 'notch', 'open', p, ms=600)
+            self.step(f'hover {p}', self.ev(down(900, 60, 560) + ';' + sweep(300, 700, 1350)), ms=300)
+            self.step(f'scroll {p}', self.ev('move 1024 300; ' + '; '.join(['dedos 14; sleep 8'] * 50) + '; dedos 0'), ms=500)
+            self.step(f'wheel {p}', self.ev('scroll -4'), ms=500)
+            self.step(f'(closes {p})', 'notch', 'close', ms=400)
+        self.between()
+        self.step('(ajustes)', 'settings', 'open', 'bar', ms=700)
+        self.step('hover ajustes', self.ev(down(620, 300, 1000) + ';' + down(1200, 1000, 300)), ms=300)
+        self.step('scroll ajustes', self.ev('move 1200 650; ' + '; '.join(['dedos 14; sleep 8'] * 60) + '; dedos 0'), ms=500)
+        self.step('wheel ajustes', self.ev('scroll 3; scroll -6'), ms=600)
+        # The other two long ones: the rules of the windows, the shortcuts.
+        for page in ['windows', 'keyboard']:
+            self.step(f'(ajustes, {page})', 'settings', 'open', page, ms=1200)
+            self.step(f'scroll ajustes {page}', self.ev('move 1200 650; ' + '; '.join(['dedos 14; sleep 8'] * 60) + '; dedos 0'), ms=500)
+            self.step(f'wheel ajustes {page}', self.ev('scroll 3; scroll -6; scroll 4'), ms=600)
+        self.step('(ajustes, bar)', 'settings', 'open', 'bar', ms=700)
+        self.step('type in ajustes', self.ev('; '.join(f'type {c}; sleep 70' for c in 'wallpaper') + '; ' + '; '.join(['key BACKSPACE; sleep 60'] * 9)), ms=400)
+        # A slider under the finger (the size of the dock's icons), there and back.
+        self.step('(ajustes, dock)', 'settings', 'open', 'dock', ms=700)
+        there = [1253 + 150 * i // 60 for i in range(61)]
+        self.step('slider in ajustes', self.ev('move 1253 582; down; sleep 30; ' + '; '.join(f'move {x} 582; sleep 8' for x in there + there[::-1]) + '; up'), ms=500)
+        self.step('(closes ajustes)', 'settings', 'close', ms=400)
+        self.between()
+        self.step('(launcher)', 'notch', 'open', 'launcher', ms=600)
+        self.step('type in launcher', self.ev('; '.join(f'type {c}; sleep 70' for c in 'fire') + '; ' + '; '.join(['key BACKSPACE; sleep 60'] * 4)), ms=300)
+        self.step('(closes launcher)', 'notch', 'close', ms=400)
+        self.dock('never')
+        self.step('hover dock', self.ev(sweep(1255, 850, 1200, 70)), ms=300)
+        self.step('leaves the dock', self.ev('move 1000 600'), ms=600)
+        self.dock(self.get('dock.hide'))
+        self.between()
+
+    # ---- as it was
+
+    def unpost(self):
+        while self.note:
+            ask('notify', 'close', str(self.note.pop()))
+
+    def restore(self):
+        for c in [('screenshot', 'snip', 'close'), ('switcher', 'close'), ('notch', 'close'), ('close-all',), ('dock', 'leave', self.out)]:
+            with contextlib.suppress(OSError, ValueError):
+                ask(*c)
+        self.unpost()
+        for key, now in (ask('dump', 'settings') or {}).items():
+            was = self.settings.get(key)
+            if was is not None and was != now:
+                text = json.dumps(was) if isinstance(was, bool) else ','.join(map(str, was)) if isinstance(was, list) else str(was)
+                log(f'  put back: {key}')
+                ask('settings', 'set', key, text)
+        ask('wallpaper', 'list')
+        time.sleep(.5)
+        if self.wall and self.showing() != self.wall:
+            ask('wallpaper', 'file', self.wall)
+        time.sleep(.3)
+        # A value it did not have written is not left there either.
+        if self.bytes is not None and open(self.file, 'rb').read() != self.bytes:
+            tmp = self.file + '.mide'
+            with open(tmp, 'wb') as f:
+                f.write(self.bytes)
+            os.chmod(tmp, os.stat(self.file).st_mode & 0o777)
+            os.replace(tmp, self.file)
+        after = ask('dump', 'settings') or {}
+        for key in after:
+            if after[key] != self.settings.get(key):
+                log(f'  not as it was: {key} is {after[key]!r}, was {self.settings.get(key)!r}')
+        ask('wallpaper', 'list')
+        time.sleep(.5)
+        return after == self.settings and self.showing() == self.wall
+
+
+def furnish():
+    """A test session as somebody would have it: wallpapers, things copied, windows."""
+    folder = os.path.join(os.environ['XDG_CONFIG_HOME'], 'wallpapers')
+    if not os.path.isdir(folder) or not os.listdir(folder):
+        subprocess.run(['nosbar', 'wallpaper', 'draw', folder], check=True)
+    ask('wallpaper', 'list')
+    time.sleep(1)
+    if walls():
+        ask('wallpaper', 'file', walls()[0]['path'])
+    for i in range(24):
+        subprocess.run(['wl-copy', f'line {i} of what was copied, {"long " * (i % 9)}'])
+        time.sleep(.05)
+    quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for i in range(4):
+        subprocess.Popen(['kitty', '--config', 'NONE', '--class', f'mide-{i}', 'sleep', '900'], **quiet)
+        time.sleep(.6)
+    time.sleep(2)
+
+
+def locked():
+    """None: it can't be told."""
+    now = ask('dump', 'locked')
+    if now is True or not os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+        return now
+    try:
+        return json.loads(subprocess.run(['hyprctl', '-j', 'locked'], capture_output=True, timeout=5).stdout)['locked']
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+        return None
+
+
+def refuse():
+    """Not under the lock screen, nor in somebody's recording. What can't be told counts as a yes."""
+    rec = ask('rec', 'status')
+    if not isinstance(rec, dict) or rec.get('active') is not False:
+        sys.exit(f'mide: something is being recorded, or it can\'t be told (nosbar rec status: {rec})')
+    now = locked()
+    if now is not False:
+        sys.exit('mide: the screen is locked' if now else 'mide: can\'t tell if the screen is locked')
+
+
+def go(real, only, rest, out, nobody=False):
+    if real:
+        refuse()
+    if ask('probe', 'on') is None:
+        sys.exit('mide: this bar has no probe (nosbar probe): it is an older binary')
+    on = time.monotonic()
+    if not real:
+        furnish()
+    w = Walk(real, only, rest, nobody)
+    if real:
+        if nobody:
+            print('--nadie: nobody is at this machine. Everything is opened, the launcher, the power page and the capture bar too: a key there would count.')
+            print('Not what opens the camera: the recorder in Ajustes, and the capture bar if the camera and its preview are on.', flush=True)
+        print('nosbar opens and closes things on this screen for a minute or two. Better not to type or click; Ctrl+C here stops it.', flush=True)
+        if not nobody:
+            print('Not opened, because of what a key or a click would do there:')
+            for what, why in SKIPPED:
+                print(f'  {what}: {why}', flush=True)
+        for i in (3, 2, 1):
+            log(f'  {i}')
+            time.sleep(1)
+    done = threading.Event()
+
+    def stop(*_):
+        raise KeyboardInterrupt
+    for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(s, stop)
+    t0 = time.monotonic()
+    try:
+        w.t0 = on
+        w.walk()
+        done.set()
+    except KeyboardInterrupt:
+        log('stopped')
+    finally:
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(s, signal.SIG_IGN)
+        took = time.monotonic() - t0
+        probe = ask('probe', 'dump', wait=60)
+        ask('probe', 'off')
+        same = w.restore()
+    log(f'{took:.0f} s' + ('' if done.is_set() else ' (not all of it)') + ('; everything is as it was' if same else '; CHECK the settings and the wallpaper: something is not as it was'))
+    if w.skipped:
+        log('not measured: ' + ', '.join(w.skipped))
+    with open(out, 'w') as f:
+        json.dump({'mode': 'real' if real else 'nested', 'seconds': took, 'cpu': w.cpu, 'skipped': w.skipped, 'same': same, 'probe': probe}, f)
+    log(f'written: {out}')
+
+
+# ------------------------------------------------------------------ tables
+
+INPUT = {'input=' + k for k in ('motion', 'press', 'key', 'enter', 'leave')}
+pct = lambda v, p: sorted(v)[min(len(v) - 1, int(len(v) * p))] if v else 0.0
+
+
+class Run:
+    def __init__(self, path):
+        self.d = json.load(open(path))
+        p = self.d['probe']
+        self.names, self.clock = p['names'], p.get('clock', 0)
+        ev = sorted(p['events'], key=lambda e: e[1])
+        n = self.names
+        self.marks = [(e[1], n[e[2]]) for e in ev if e[0] == 'M']
+        shown = {e[2]: e[1] for e in ev if e[0] == 'P'}
+        rates = [e[3] / 1000 for e in ev if e[0] == 'P' and e[3]]
+        self.hz = pct(rates, .5) or 1000 / 240
+        self.turns = [(e[1], e[2] / 1000, {n[w] for w in e[3]}) for e in ev if e[0] == 'T']
+        ends = self.ends = [t[0] for t in self.turns]
+        self.commits = []
+        for e in ev:
+            if e[0] == 'K':
+                i = bisect.bisect_left(ends, e[1])
+                self.commits.append((e[1], n[e[2]], shown.get(e[3]), i < len(self.turns) and n[e[2]] in self.turns[i][2]))
+        self.draws = [(e[1], n[e[2]], *e[3:]) for e in ev if e[0] == 'D']
+        self.steps = [(e[1], n[e[2]], n[e[3]], e[4] / 1000) for e in ev if e[0] == 'S']
+        self.asked = [(e[1], n[e[2]]) for e in ev if e[0] == 'C' or e[0] == 'N' and n[e[2]] in INPUT]
+        self.end = p['ms']
+
+    def gap(self, w, p, q):
+        """Between two frames of `w`: how long, and if the thread was at work for most of it. None: it had
+        stopped, or was not seen."""
+        if not p[3] or p[2] is None or q[2] is None:
+            return None
+        i, j = bisect.bisect_left(self.ends, p[0]), bisect.bisect_left(self.ends, q[0])
+        if any(w not in t[2] for t in self.turns[i:j]):
+            return None
+        work = sum(t[1] for t in self.turns[i + 1:j + 1])
+        return q[2] - p[2], work > (q[2] - p[2]) / 2
+
+    def spans(self):
+        for i, (t, name) in enumerate(self.marks):
+            if name != '-' and name[0] != '(':
+                yield name, t, self.marks[i + 1][0] if i + 1 < len(self.marks) else self.end
+
+    def row(self, name, a, b):
+        """The numbers of a step."""
+        inside = lambda rows: [r for r in rows if a <= r[0] < b]
+        commits, draws, turns = inside(self.commits), inside(self.draws), inside(self.turns)
+        out = {'step': name, 'from': a, 'ms': b - a, 'surfaces': {}, 'frames': len(commits)}
+        gaps_all = []
+        for w in dict.fromkeys(c[1] for c in commits):
+            mine = [c for c in commits if c[1] == w]
+            # What moved when the step began had its last frame before the mark: a stop from there is
+            # of this step, and without it a longer one was not seen at all.
+            before = [c for c in self.commits if c[1] == w and c[0] < a][-1:]
+            mine = before + mine
+            # Between two frames of the same movement: after the first one it still moved.
+            both = [g for g in (self.gap(w, p, q) for p, q in zip(mine, mine[1:])) if g]
+            # Where the thread was not at work, something is moved in steps on purpose or the compositor was late.
+            gaps = [g for g, own in both if own or g < 2.5 * self.hz]
+            out['waits'] = max([out.get('waits', 0)] + [g for g, own in both if not own and g >= 2.5 * self.hz])
+            took = [sum(d[3:7]) / 1000 for d in draws if d[1] == w and d[2] != 'same']
+            area = [d[8] / max(1, d[9] * d[10]) for d in draws if d[1] == w and d[2] in ('view', 'anim')]
+            out['surfaces'][w] = {
+                'frames': len(mine) - len(before), 'median': pct(gaps, .5), 'p95': pct(gaps, .95), 'worst': max(gaps, default=0),
+                'over1': sum(g > 1.5 * self.hz for g in gaps), 'over2': sum(g > 2.5 * self.hz for g in gaps), 'gaps': len(gaps),
+                'lost': sum(max(0, round(g / self.hz) - 1) for g in gaps),
+                'draw': pct(took, .5), 'draw95': pct(took, .95), 'drawmax': max(took, default=0), 'area': pct(area, .5),
+            }
+            gaps_all += gaps
+        idle = [d for d in draws if d[2] == 'same' or d[8] == 0]
+        out['nothing'], out['nothing_ms'] = len(idle), sum(sum(d[3:7]) for d in idle) / 1000
+        out['lost'] = sum(s['lost'] for s in out['surfaces'].values())
+        out['worst'] = max(gaps_all, default=0)
+        out['median'], out['p95'] = pct(gaps_all, .5), pct(gaps_all, .95)
+        out['over1'], out['over2'] = (sum(s[k] for s in out['surfaces'].values()) for k in ('over1', 'over2'))
+        out['turn'] = max((t[1] for t in turns), default=0)
+        out['turns4'], out['turns8'] = sum(t[1] > 4.17 for t in turns), sum(t[1] > 8.33 for t in turns)
+        ask_ = next((c[0] for c in self.asked if a <= c[0] < b), None)
+        first = [c[2] for c in commits if ask_ is not None and c[2] is not None and c[0] >= ask_]
+        out['first'] = min(first) - ask_ if first else None
+        out['cpu'] = self.d['cpu'].get(name, [0, 0])
+        out['work'] = (out['cpu'] + [0, 0, 0])[2]
+        out['blame'] = self.blame(a, b)
+        # What is felt: the time without a frame while something moved, and what the answer took over two frames.
+        out['bad'] = sum(max(0.0, s['worst'] - 1.5 * self.hz) for s in out['surfaces'].values()) + out['lost'] * self.hz + max(0.0, (out['first'] or 0) - 25)
+        return out
+
+    def blame(self, a, b):
+        """Where the turns over a frame went."""
+        by = collections.Counter()
+        for end, took, _ in self.turns:
+            if a <= end < b and took > 4.17:
+                start = end - took
+                for d in self.draws:
+                    if start <= d[0] <= end:
+                        for k, v in zip(('view', 'layout', 'paint', 'upload'), d[3:7]):
+                            by[f'{k} {d[1]}'] += v / 1000
+                for s in self.steps:
+                    if start <= s[0] <= end and not s[2].startswith(('render', 'present', 'view', 'layout')):
+                        by[s[2] + ('' if s[1] == '-' else ' ' + s[1])] += s[3]
+        return by.most_common(4)
+
+    def fed(self):
+        """How much of its turns the thread had a processor for: under 0.9, something else was using the machine and
+        every time here is too long."""
+        spans = [(name, a, b) for name, a, b in self.spans() if name in self.d['cpu']]
+        wall = sum(t[1] for name, a, b in spans for t in self.turns if a <= t[0] < b)
+        return min(1.0, sum(self.d['cpu'][name][0] for name, *_ in spans) / wall) if wall else 1.0
+
+    def rows(self):
+        return [self.row(*s) for s in self.spans()]
+
+
+def table(run, before, n):
+    for name, x in [('this run', run)] + ([('the earlier one', before)] if before else []):
+        said(name, x)
+    rows = sorted((r for r in run.rows() if r['frames'] > 1 or r['turn'] > 4), key=lambda r: -r['bad'])
+    was = {r['step']: r for r in before.rows()} if before else {}
+    print(f'{run.d["mode"]}, a frame is {run.hz:.2f} ms. Milliseconds; "over" are gaps of more than one and two frames while it moved.\n')
+    print('| # | step | frames | median / p95 / worst | over 1 / 2 | lost | waited | first | longest turn | turns > 4.2 / 8.3 | nothing new | CPU | where |')
+    print('|' + ' --- |' * 13)
+    for i, r in enumerate(rows[:n], 1):
+        o = was.get(r['step'])
+        vs = lambda k, f: f' (was {o[k]:{f}})' if o and o[k] is not None else ''
+        first = '-' if r['first'] is None else f'{r["first"]:.0f}'
+        where = ', '.join(f'{k} {v:.1f}' for k, v in r['blame'])
+        print(f'| {i} | {r["step"]} | {r["frames"]} | {r["median"]:.1f} / {r["p95"]:.1f} / **{r["worst"]:.1f}**{vs("worst", ".1f")} | {r["over1"]} / {r["over2"]} | {r["lost"]}{vs("lost", "d")} '
+              f'| {r.get("waits", 0):.0f} | {first}{vs("first", ".0f")} | {r["turn"]:.1f}{vs("turn", ".1f")} | {r["turns4"]} / {r["turns8"]} | {r["nothing"]} ({r["nothing_ms"]:.1f} ms) | {r["cpu"][0]:.0f} | {where} |')
+    print('\nPer surface (the ones that lost frames, or cost over half a frame to draw):\n')
+    print('| step | surface | frames | median / p95 / worst | lost | draw median / p95 / worst | area |')
+    print('|' + ' --- |' * 7)
+    for r in rows[:n]:
+        for w, s in sorted(r['surfaces'].items(), key=lambda x: -x[1]['lost']):
+            if s['lost'] or s['drawmax'] > 2.1:
+                print(f'| {r["step"]} | {w} | {s["frames"]} | {s["median"]:.1f} / {s["p95"]:.1f} / {s["worst"]:.1f} | {s["lost"]} | {s["draw"]:.2f} / {s["draw95"]:.2f} / {s["drawmax"]:.2f} | {100 * s["area"]:.0f} % |')
+
+
+BUSY = .9
+
+
+def said(name, run):
+    share = run.fed()
+    print(f'{name}: the thread had a processor {100 * share:.0f} % of the time it needed one' + ('' if share >= BUSY else ': THE MACHINE WAS BUSY, its times are too long'))
+
+
+def compare(before, after, n):
+    said('before', before)
+    said('after ', after)
+    if before.d['mode'] != after.d['mode']:
+        print(f'NOT THE SAME PLACE: {before.d["mode"]} and {after.d["mode"]}')
+    if abs(before.hz - after.hz) > .2:
+        print(f'NOT THE SAME SCREEN: a frame is {before.hz:.2f} and {after.hz:.2f} ms')
+    a, b = ({r['step']: r for r in run.rows()} for run in (before, after))
+    steps = [k for k in a if k in b and (a[k]['frames'] > 1 or b[k]['frames'] > 1)]
+    share = lambda r, run: min(1.0, r['cpu'][0] / t) if (t := sum(t[1] for t in run.turns if r['from'] <= t[0] < r['from'] + r['ms'])) > 5 else None
+    pct_ = lambda v: '-' if v is None else f'{100 * v:.0f}'
+    print('\nMilliseconds, before → after. "share": how much of its turns the thread had a processor for, %; under 90 don\'t trust that row.\n')
+    print('| step | worst gap | lost frames | longest turn | first frame | share | work, M instructions |')
+    print('|' + ' --- |' * 7)
+    for k in sorted(steps, key=lambda k: b[k]['bad'] - a[k]['bad'])[:n]:
+        x, y = a[k], b[k]
+        first = ' → '.join('-' if r['first'] is None else f'{r["first"]:.0f}' for r in (x, y))
+        print(f'| {k} | {x["worst"]:.1f} → {y["worst"]:.1f} | {x["lost"]} → {y["lost"]} | {x["turn"]:.1f} → {y["turn"]:.1f} | {first} | {pct_(share(x, before))} → {pct_(share(y, after))} | {x["work"]:.0f} → {y["work"]:.0f} |')
+    total = lambda rows, key: sum(rows[k][key] for k in steps)
+    print(f'\nAll {len(steps)} steps: frames lost {total(a, "lost")} → {total(b, "lost")}, turns over 4.2 ms {total(a, "turns4")} → {total(b, "turns4")}, over 8.3 ms {total(a, "turns8")} → {total(b, "turns8")}, '
+          f'processor of the thread {sum(a[k]["cpu"][0] for k in steps):.0f} → {sum(b[k]["cpu"][0] for k in steps):.0f} ms, '
+          f'work {total(a, "work"):.0f} → {total(b, "work"):.0f} M instructions (frames {total(a, "frames")} → {total(b, "frames")})')
+    for name, only in (('before', a.keys() - b.keys()), ('after', b.keys() - a.keys())):
+        if only:
+            print(f'Only {name}: ' + ', '.join(sorted(only)))
+
+
+# ------------------------------------------------------------------ who
+
+def profile(path, step, samples, top=30):
+    run = Run(path)
+    samples = samples or path + '.muestras'
+    raw = open(samples, 'rb').read()
+    maps = [l.split(None, 5) for l in open(samples + '.maps')]
+    exe = next(m[5].strip() for m in maps if m[5:] and m[5].strip().endswith('/nosbar'))
+    base = min(int(m[0].split('-')[0], 16) for m in maps if m[5:] and m[5].strip() == exe)
+    high = max(int(m[0].split('-')[1], 16) for m in maps if m[5:] and m[5].strip() == exe)
+    spans = [(a, b) for name, a, b in run.spans() if re.search(step, name)]
+    stacks = []
+    for i in range(0, len(raw), 512):
+        ns, n = struct.unpack_from('<QQ', raw, i)
+        if not ns:
+            break
+        t = ns / 1e6 - run.clock
+        if any(a <= t < b for a, b in spans):
+            # The first two are the handler and the way back from it.
+            stacks.append([pc - (1 if k else 0) for k, pc in enumerate(struct.unpack_from(f'<{min(n, 62)}Q', raw, i + 16)[2:])])
+    pcs = sorted({pc for s in stacks for pc in s if base <= pc < high})
+    at = subprocess.run(['addr2line', '-a', '-f', '-i', '-C', '-e', exe], input='\n'.join(hex(pc - base) for pc in pcs), capture_output=True, text=True).stdout
+    frames, cur = {}, None
+    lines = at.splitlines()
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith('0x'):
+            cur = frames.setdefault(int(lines[i], 16) + base, [])
+            i += 1
+        else:
+            cur.append((re.sub(r'::h[0-9a-f]{16}$', '', lines[i]), re.sub(r' \(discriminator.*', '', lines[i + 1])))
+            i += 2
+    self_, total, where = collections.Counter(), collections.Counter(), {}
+    for s in stacks:
+        seen, leaf = set(), True
+        for pc in s:
+            for fn, src in frames.get(pc, [('(outside)', '')]):
+                src = re.sub(r'^.*/shell/src/', 'src/', re.sub(r'^.*/registry/src/[^/]*/', '', src))
+                if leaf:
+                    self_[(fn, src)] += 1
+                    leaf = False
+                if src.startswith('src/') and fn not in seen:
+                    seen.add(fn)
+                    total[fn] += 1
+                    where.setdefault(fn, collections.Counter())[src] += 1
+    n = len(stacks) or 1
+    print(f'{len(stacks)} samples in {len(spans)} steps\n\nin it and in what it calls:')
+    for fn, c in total.most_common(top):
+        print(f'  {100 * c / n:5.1f} %  {fn}  {where[fn].most_common(1)[0][0]}')
+    print('\nin itself:')
+    for (fn, src), c in self_.most_common(top // 2):
+        print(f'  {100 * c / n:5.1f} %  {fn}  {src}')
+
+
+# ------------------------------------------------------------------ a session
+
+def session(a):
+    name, sesion = a.name, HERE + '/../hypr/sesion'
+    tree = os.path.realpath(HERE + '/../../..')
+    env = dict(os.environ, HZ='240', REPO=os.environ.get('REPO', tree))
+    t = f'/var/tmp/nosbar-{os.getuid()}/hypr/sesion/{name}'
+    out = os.path.realpath(a.o or f'{t}/fluidez.json')
+    subprocess.run([sesion, name, 'arranca', '--size', '2560x1600', '--scale', '1.25'], env=env, check=True)
+    try:
+        time.sleep(3)
+        extra = []
+        if a.perfil:
+            so = f'{t}/muestras.so'
+            subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', so, HERE + '/muestras.c'], check=True)
+            wrap = f'{t}/bin/nosbar'
+            text = open(wrap).read()
+            open(wrap, 'w').write(text.replace('exec "', f'exec env LD_PRELOAD={so} NOSBAR_MUESTRAS={out}.muestras "', 1))
+            # The bar takes its surroundings from who keeps it up: that one starts again too.
+            subprocess.run([sesion, name, 'cmd', 'nosbar', 'session', 'stop'], env=env, check=True)
+            time.sleep(2)
+            subprocess.run([sesion, name, 'cmd', 'bash', '-c', 'setsid nosbar session < /dev/null > /dev/null 2>&1 & sleep 4'], env=env, check=True)
+        subprocess.run([sesion, name, 'cmd', sys.executable, os.path.realpath(__file__), 'dentro', '-o', out, '--rest', str(a.rest), *(['--only', a.only] if a.only else []), *extra], env=env, check=True)
+    finally:
+        if not a.keep:
+            subprocess.run([sesion, name, 'para'], env=env)
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest='cmd', required=True)
+    for c in ('sesion', 'real', 'dentro'):
+        s = sub.add_parser(c)
+        if c == 'sesion':
+            s.add_argument('name')
+            s.add_argument('--keep', action='store_true')
+            s.add_argument('--perfil', action='store_true')
+        if c == 'real':
+            s.add_argument('--nadie', action='store_true')
+        s.add_argument('-o')
+        s.add_argument('--only')
+        s.add_argument('--rest', type=float, default=6 if c == 'real' else 30)
+    s = sub.add_parser('tabla')
+    s.add_argument('file')
+    s.add_argument('--antes')
+    s.add_argument('-n', type=int, default=200)
+    s = sub.add_parser('compara')
+    s.add_argument('before')
+    s.add_argument('after')
+    s.add_argument('-n', type=int, default=200)
+    s = sub.add_parser('perfil')
+    s.add_argument('file')
+    s.add_argument('step')
+    s.add_argument('--muestras')
+    a = p.parse_args()
+    if a.cmd == 'sesion':
+        table(Run(session(a)), None, 25)
+    elif a.cmd in ('real', 'dentro'):
+        go(a.cmd == 'real', a.only, a.rest, a.o or os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), f'nosbar-fluidez-{time.strftime("%H%M%S")}.json'), getattr(a, 'nadie', False))
+    elif a.cmd == 'tabla':
+        table(Run(a.file), Run(a.antes) if a.antes else None, a.n)
+    elif a.cmd == 'compara':
+        compare(Run(a.before), Run(a.after), a.n)
+    else:
+        profile(a.file, a.step, a.muestras)
+
+
+main()

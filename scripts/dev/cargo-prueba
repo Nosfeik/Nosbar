@@ -1,0 +1,45 @@
+#!/bin/sh
+# Cargo at low priority, four builds at the same time and only with memory for
+# one more (`tope`). `test` runs shut in.
+# Usage: scripts/dev/cargo-prueba check|test|build|clippy ...
+export GSETTINGS_BACKEND=memory CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-8}"
+# The tests expect no session around them, and must not reach the one there is:
+# in a test `settings::path()` and `ipc::socket_path()` are whatever the
+# environment says, and with the real one a test would write in the settings of
+# the person at the machine and speak to their bar. So a test has a home, a
+# config, a cache and a runtime of its own, empty, thrown away after.
+# Only cargo gets them: `tope` needs the real runtime to ask systemd for its scope.
+sola=
+if [ "$1" = test ]; then
+    unset XDG_CURRENT_DESKTOP WAYLAND_DISPLAY XDG_SESSION_TYPE DESKTOP_SESSION HYPRLAND_INSTANCE_SIGNATURE
+    export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+    sola=$(mktemp -d /var/tmp/nosbar-prueba.XXXXXX) || exit 1
+    mkdir -p "$sola/home" "$sola/config" "$sola/cache" "$sola/data" "$sola/state" "$sola/run"
+    chmod 700 "$sola/run"
+    # The pictures of the tests are drawn with the fonts of the machine: those are only read.
+    [ -d "$HOME/.fonts" ] && ln -s "$HOME/.fonts" "$sola/home/.fonts"
+    [ -d "$HOME/.local/share/fonts" ] && ln -s "$HOME/.local/share/fonts" "$sola/data/fonts"
+    [ -d "$HOME/.config/fontconfig" ] && ln -s "$HOME/.config/fontconfig" "$sola/config/fontconfig"
+    # And the shell's own are the ones of this tree, not what a home has installed.
+    export NOSBAR_ASSETS="${NOSBAR_ASSETS:-$(cd "$(dirname "$0")/../.." && pwd)/eww/assets}"
+fi
+d=/var/tmp/nosbar-$(id -u)/turnos; mkdir -p "$d"
+while :; do
+    for i in 1 2 3 4; do
+        exec 9>"$d/$i"
+        if flock -n 9; then
+            if [ -n "$sola" ]; then
+                "$(dirname "$0")/tope" 4000 nice -n 5 env -u DBUS_SESSION_BUS_ADDRESS \
+                    HOME="$sola/home" XDG_CONFIG_HOME="$sola/config" XDG_CACHE_HOME="$sola/cache" \
+                    XDG_DATA_HOME="$sola/data" XDG_STATE_HOME="$sola/state" XDG_RUNTIME_DIR="$sola/run" \
+                    cargo "$@" 9>&-
+                r=$?
+                rm -rf "$sola"
+                exit $r
+            fi
+            "$(dirname "$0")/tope" 4000 nice -n 5 cargo "$@" 9>&-
+            exit $?
+        fi
+    done
+    sleep 1
+done

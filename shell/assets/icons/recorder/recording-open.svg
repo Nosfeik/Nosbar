@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="3" width="18" height="11.25" rx="1.5"/>
+  <g id="play">
+  <path d="M10.3 6.1V11.1L14.49 8.6Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="piece1">
+  <rect x="1.88" y="17.62" width="11.25" height="3.38" rx="1" fill="currentColor" stroke="none" data-play="from become 1.88 17.62 2.25 3.38 1 in 320"/>
+  </g>
+  <g id="piece2">
+  <rect x="15.38" y="17.62" width="6.75" height="3.38" rx="1" fill="currentColor" stroke="none" data-play="from become 15.38 17.62 2.25 3.38 1 after 130 in 280"/>
+  </g>
+</svg>

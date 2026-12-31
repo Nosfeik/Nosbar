@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="4.12" width="18" height="15.75" rx="1.5"/>
+  <g id="holes">
+  <path d="M7.5 4.12V19.88M16.5 4.12V19.88"/>
+  <path d="M4.5 12H7.5M16.5 12H19.5" data-play="from move 0 -7.88 in 400"/>
+  <path d="M4.5 19.88H7.5M16.5 19.88H19.5" data-play="from move 0 -7.88 in 400"/>
+  </g>
+</svg>

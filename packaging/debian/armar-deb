@@ -1,0 +1,26 @@
+#!/bin/bash
+# El .deb, del .tar.gz que hizo armar y el control que hizo recetas. Corre donde haya dpkg-deb: Debian,
+# Ubuntu, o Arch con el paquete dpkg.
+#   armar-deb ARCHIVO.tar.gz CONTROL [CARPETA]
+set -Eeuo pipefail
+aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+[[ $# -ge 2 && -e $1 && -e $2 ]] || { echo "uso: $0 ARCHIVO.tar.gz CONTROL [CARPETA]" >&2; exit 2; }
+archivo=$(readlink -f "$1") control=$(readlink -f "$2") salida=$(readlink -f "${3:-.}")
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+tar -xzf "$archivo" -C "$tmp" --no-same-owner
+nombre=${archivo##*/} nombre=${nombre%.tar.gz}
+d=$tmp/raiz
+mkdir "$d"
+chmod 755 "$d"
+"$tmp/$nombre/packaging/al-sistema" "$d"
+# En Debian las licencias van con la documentación.
+mkdir -p "$d/usr/share/doc/nosbar"
+cat "$d"/usr/share/licenses/nosbar/LICENSE "$d"/usr/share/licenses/nosbar/THIRD-PARTY.txt > "$d/usr/share/doc/nosbar/copyright"
+rm -r "$d/usr/share/licenses"
+mkdir "$d/DEBIAN"
+install -m644 "$control" "$d/DEBIAN/control"
+echo "Installed-Size: $(du -sk --exclude=DEBIAN "$d" | cut -f1)" >> "$d/DEBIAN/control"
+install -m755 "$aqui/postinst" "$aqui/prerm" "$d/DEBIAN/"
+version=$(sed -n 's/^Version: //p' "$control")
+dpkg-deb --root-owner-group --build "$d" "$salida/nosbar_${version}_amd64.deb"

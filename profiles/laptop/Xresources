@@ -1,0 +1,10 @@
+! Escala 1. En una pantalla HiDPI sube Xft.dpi y el cursor lo mismo: con escala
+! 1.5 son 144 y 36 (y en xsettingsd.conf, 144 × 1024 y 36).
+! nosbar e i3 sacan su escala de Xft.dpi; tiene que estar cargado antes
+! de que arranque i3 (~/.Xresources lo carga ly/xinit).
+Xft.dpi: 96
+Xft.antialias: 1
+Xft.hinting: 1
+Xft.hintstyle: hintslight
+Xft.rgba: none
+Xcursor.size: 24

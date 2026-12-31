@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="text" data-play="from scale 0.35 at 12 15 in 320 spring">
+  <path d="M5.25 10.88H18.75M12 10.88V21"/>
+  </g>
+  <g id="burst" data-play="from fade 0 after 150 in 160; from scale 0.5 at 12 12 after 150 in 260">
+  <path d="M5.4 3.6L7.6 6.4M12 3V5.8M18.6 3.6L16.4 6.4"/>
+  </g>
+</svg>

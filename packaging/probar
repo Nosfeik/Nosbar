@@ -1,0 +1,37 @@
+#!/bin/bash
+# Prueba el .tar.gz y los paquetes en contenedores: la revisión en cada distribución, y en Arch, con GNOME y
+# Hyprland de verdad, instalar y quitar en los dos. La barra no se abre, para eso hace falta un compositor.
+#   probar ARCHIVO.tar.gz CARPETA [debian|ubuntu|fedora|opensuse|debian13|arch…]
+# CARPETA: la salida de recetas; prueba el .deb y el .rpm si están ahí.
+# shellcheck disable=SC2016
+set -Eeuo pipefail
+aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+[[ $# -ge 2 && -e $1 && -d $2 ]] || { sed -n '4s/^# */uso: /p' "$0" >&2; exit 2; }
+archivo=$(readlink -f "$1") salida=$(readlink -f "$2") cuales=" ${*:3} " motor=${MOTOR:-docker}
+"$aqui/pruebas/requisitos"
+# Con la red lenta, los paquetes que ya tenga esta máquina si también es Arch.
+cache=()
+[[ ! -d /var/cache/pacman/pkg ]] || cache=(-v /var/cache/pacman/pkg:/cache:ro)
+en() { # nombre, imagen, guion
+  [[ $cuales = '  ' || $cuales = *" $1 "* ]] || return 0
+  echo "== $1"
+  "$motor" run --rm --name "nosbar-pkg-$1" --memory 3g -v "$archivo:/en/nosbar.tar.gz:ro" -v "$salida:/salida:ro" \
+    -v "$aqui/pruebas:/pruebas:ro" "${cache[@]}" -e LANG=C.UTF-8 "$2" bash -euc 'abre() { mkdir -p "$1"; tar -xzf /en/nosbar.tar.gz -C "$1" --strip-components=1; }
+      # Sin escritorio sale con 3 y dice qué falta.
+      revisa() { "$1" --check --desktop=gnome > /tmp/r && s=0 || s=$?; [ $s = 3 ] || { cat /tmp/r; exit 1; }; sed -n "1,2p;/sudo/p" /tmp/r; }
+      '"$3"
+}
+en debian debian:testing 'apt-get update -qq; abre /t; revisa /t/install
+  if ls /salida/nosbar_*.deb >/dev/null 2>&1; then apt-get install -y -qq /salida/nosbar_*.deb > /tmp/i 2>&1 || { tail /tmp/i; exit 1; }; nosbar --version; nosbar-setup --version; fi'
+en ubuntu ubuntu:26.10 'apt-get update -qq; abre /t; revisa /t/install'
+en fedora fedora:45 'abre /t; revisa /t/install
+  if ls /salida/nosbar-*.rpm >/dev/null 2>&1; then dnf -q -y install /salida/nosbar-*.rpm > /tmp/i 2>&1 || { tail /tmp/i; exit 1; }; nosbar --version; nosbar-setup --version; fi'
+en opensuse opensuse/tumbleweed 'command -v gzip tar >/dev/null || zypper -n -q install tar gzip >/dev/null; abre /t; revisa /t/install'
+# Uno viejo dice que no, y ya.
+en debian13 debian:13 'abre /t; /t/install --check && exit 1 || [ $? = 4 ]'
+en arch archlinux:latest 'mkdir -p /cache; pacman -Syu --noconfirm --needed --cachedir /var/cache/pacman/pkg --cachedir /cache gnome-shell gjs hyprland diffutils dbus > /tmp/i 2>&1 || { tail /tmp/i; exit 1; }
+  useradd -m ana
+  abre /t
+  como() { runuser -u ana -- env HOME=/home/ana "$@"; }
+  for e in gnome hyprland; do como dbus-run-session -- /pruebas/ciclo $e /t/install 2>/tmp/e || { cat /tmp/e; exit 1; }; done'
+echo "Todo bien."

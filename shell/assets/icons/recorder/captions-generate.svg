@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10.5 5.25H4.5A1.45 1.45 0 0 0 3 6.66V18.38A1.5 1.5 0 0 0 4.5 19.88H19.5A1.5 1.5 0 0 0 21 18.38V14.15"/>
+  <g id="lines">
+  <path d="M7.5 10.88H10.5M7.5 15.38H9.1M13.12 15.38H16.5" data-play="from draw 0 after 130 in 300 even"/>
+  </g>
+  <g id="spark" data-play="scale 0.35 > 1.15 at 17 6.85 in 340">
+  <path d="M17 1.9Q18.1 5.86 22.1 6.89Q18.1 7.92 17 11.8Q15.9 7.92 11.9 6.89Q15.9 5.86 17 1.9Z" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="mark1">
+  <path d="M6.38 3V16.13A1.5 1.5 0 0 0 7.88 17.62H21"/>
+  </g>
+  <g id="mark2">
+  <path d="M3 6.38H16.13A1.5 1.5 0 0 1 17.62 7.88V21"/>
+  </g>
+  <g id="inside" data-play="scale 0.6 > 1.33 in 400">
+  <rect x="8.62" y="8.62" width="6.75" height="6.75" rx="0.4" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,47 @@
+# Lo escribe packaging/recetas: no se edita a mano. Empaca el .tar.gz de armar, no compila:
+#   rpmbuild -bb nosbar.spec --define "_sourcedir CARPETA_DEL_TAR"
+Name:           nosbar
+Version:        @version@
+Release:        1
+Summary:        A bar, its notch and its popups for GNOME Shell 51 and Hyprland
+License:        @licencia@ AND GPL-2.0-or-later
+URL:            https://github.com/Nosfeik/Nosbar
+Source0:        nosbar-%{version}-x86_64.tar.gz
+ExclusiveArch:  x86_64
+Requires:       bash
+@fedora_depende@
+@fedora_sugiere@
+
+# El binario ya viene sin símbolos y las rutas de los guiones son las que son.
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+# Lo que piden los guiones sale de instalador/requisitos.
+%global __requires_exclude_from ^%{_datadir}/nosbar/
+
+%description
+One binary with the bar, its menus, the notifications, the screenshot and video
+editors and the services they use. Each user turns it on with nosbar-setup.
+
+%prep
+%autosetup -n nosbar-%{version}-x86_64
+
+%build
+
+%install
+packaging/al-sistema %{buildroot}
+
+%post
+if [ "$1" = 1 ]; then /usr/share/nosbar/aviso poner; else /usr/share/nosbar/aviso actualizar; fi
+
+%preun
+if [ "$1" = 0 ]; then /usr/share/nosbar/aviso quitar; fi
+
+%files
+/usr/bin/nosbar
+/usr/bin/nosbar-setup
+/usr/lib/nosbar
+/usr/share/nosbar
+/usr/share/fonts/nosbar
+/usr/share/wayland-sessions/nosbar-hyprland.desktop
+/usr/share/licenses/nosbar
+/usr/share/doc/nosbar

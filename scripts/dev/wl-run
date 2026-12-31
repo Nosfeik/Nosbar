@@ -1,0 +1,112 @@
+#!/bin/bash
+# Run a command inside a private headless sway, optionally taking a grim shot.
+#
+#   scripts/dev/wl-run [--size WxH] [--scale S] [--wait SECS] [--shot FILE.png] [--] CMD [ARGS...]
+#
+# Without --shot the command runs in the foreground and the compositor goes away
+# when it exits. With --shot the command runs in the background, the shot is
+# taken after --wait seconds (default 2) and then everything is stopped.
+# The command sees WAYLAND_DISPLAY, SWAYSOCK, XDG_RUNTIME_DIR=<worktree>/.rt,
+# XDG_CONFIG_HOME=<worktree>/.cfg (XDG_CACHE_HOME=.cfg/cache, XDG_STATE_HOME per run)
+# and NOSBAR_HEADLESS_TEST=1 (services/guard.rs: no real effects, see
+# .rt/nosbar-test-effects.log), and runs inside its own dbus session.
+# Processes are stopped by PID/process group, never by name.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+
+if [ -z "${_WL_RUN_INNER:-}" ]; then
+    mkdir -p "$ROOT/.rt" "$ROOT/.cfg"
+    chmod 700 "$ROOT/.rt" "$ROOT/.cfg"
+    export XDG_RUNTIME_DIR="$ROOT/.rt" XDG_CONFIG_HOME="$ROOT/.cfg" XDG_CACHE_HOME="$ROOT/.cfg/cache" _WL_RUN_INNER=1 \
+        NOSBAR_HEADLESS_TEST=1
+    # Never talk to the real session.
+    unset WAYLAND_DISPLAY DISPLAY SWAYSOCK I3SOCK HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
+        XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+SIZE=1920x1080 SCALE=1 WAIT=2 SHOT=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --size) SIZE=$2; shift 2 ;;
+        --scale) SCALE=$2; shift 2 ;;
+        --wait) WAIT=$2; shift 2 ;;
+        --shot) SHOT=$(realpath -m "$2"); shift 2 ;;
+        --) shift; break ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+        *) break ;;
+    esac
+done
+
+# shellcheck source=x0-guard.sh
+. "$ROOT/scripts/dev/x0-guard.sh"
+x0_guard_start wl-run || exit 1
+
+RUN=$(mktemp -d "$XDG_RUNTIME_DIR/wl-run.XXXXXX")
+# State (XDG_STATE_HOME) is per run: the compositor and the bar never reach
+# ~/.local/state, and it goes away with the run.
+mkdir -p "$RUN/state"
+export XDG_STATE_HOME="$RUN/state"
+SWAY_PID= CMD_PID=
+cleanup() {
+    local rc=$?
+    trap - EXIT INT TERM
+    set +e
+    # The command runs in its own process group (setsid): stop the whole group.
+    [ -n "$CMD_PID" ] && kill -TERM -- "-$CMD_PID" 2>/dev/null
+    [ -n "$SWAY_PID" ] && kill -TERM "$SWAY_PID" 2>/dev/null
+    sleep 0.3
+    [ -n "$CMD_PID" ] && kill -KILL -- "-$CMD_PID" 2>/dev/null
+    [ -n "$SWAY_PID" ] && kill -KILL "$SWAY_PID" 2>/dev/null
+    rm -rf "$RUN"
+    x0_guard_end wl-run || rc=3
+    exit $rc
+}
+trap cleanup EXIT INT TERM
+
+# No Xwayland: it would look for a free X display and could take :0.
+cat > "$RUN/sway.conf" <<EOF
+xwayland disable
+output HEADLESS-1 resolution $SIZE scale $SCALE bg #202020 solid_color
+default_border none
+focus_follows_mouse no
+EOF
+
+before=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' || true)
+WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1 \
+    sway -c "$RUN/sway.conf" > "$RUN/sway.log" 2>&1 &
+SWAY_PID=$!
+
+# Wait for sway's IPC socket and its new wayland socket.
+for _ in $(seq 100); do
+    SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*."$SWAY_PID".sock 2>/dev/null | head -1 || true)
+    now=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' || true)
+    DISP=$(comm -13 <(echo "$before" | sort) <(echo "$now" | sort) | head -1)
+    [ -n "$SWAYSOCK" ] && [ -n "$DISP" ] && break
+    kill -0 "$SWAY_PID" 2>/dev/null || { cat "$RUN/sway.log" >&2; echo "wl-run: sway died" >&2; exit 1; }
+    sleep 0.1
+done
+[ -n "${DISP:-}" ] || { cat "$RUN/sway.log" >&2; echo "wl-run: sway did not come up" >&2; exit 1; }
+export WAYLAND_DISPLAY=$DISP SWAYSOCK XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
+
+status=0
+if [ -n "$SHOT" ]; then
+    if [ $# -gt 0 ]; then
+        setsid "$@" &
+        CMD_PID=$!
+    fi
+    sleep "$WAIT"
+    mkdir -p "$(dirname "$SHOT")"
+    grim "$SHOT"
+    echo "wl-run: shot $SHOT"
+elif [ $# -gt 0 ]; then
+    setsid "$@" &
+    CMD_PID=$!
+    wait "$CMD_PID" || status=$?
+    CMD_PID=
+else
+    echo "wl-run: nothing to run" >&2
+    status=2
+fi
+exit $status

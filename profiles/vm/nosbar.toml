@@ -1,0 +1,10 @@
+# Defaults de Ajustes (nosbar) para la VM. Ver profiles/laptop/nosbar.toml.
+# En la VM no hay picom ni touchpad: las animaciones y los gestos quedan
+# apagados de inicio (prenderlos no hace daño, solo no se notan).
+version = 1
+
+[workspaces]
+gestures = false
+
+[animations]
+enabled = false

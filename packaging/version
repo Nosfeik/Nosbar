@@ -1,0 +1,11 @@
+#!/bin/sh
+# La versión de lo que hay en el repo, y nada más se escribe en shell/Cargo.toml. Lleva cuántos commits van y
+# cuál es ("0.1.0+r14.0123abc"), menos en el commit de su tag, si lo tiene.
+repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+v=$(sed -n '/^\[package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' "$repo/shell/Cargo.toml")
+[ -n "$v" ] || exit 1
+# Sin git (el .zip que da GitHub) no hay cómo saberlo.
+if [ -e "$repo/.git" ] && [ "$(git -C "$repo" rev-parse -q --verify "refs/tags/v$v^{commit}" 2>/dev/null)" != "$(git -C "$repo" rev-parse HEAD)" ]; then
+  v=$v+r$(git -C "$repo" rev-list --count HEAD).$(git -C "$repo" rev-parse --short=7 HEAD)
+fi
+echo "$v"

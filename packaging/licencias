@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Las licencias de lo que va dentro del binario y del paquete: licencias ARCHIVO
+
+Las crates que quedan en el binario de Linux (no las que nada más sirven para compilar), con el texto de
+su licencia. Sale de lo que cargo ya tiene bajado: no usa la red."""
+import json, os, pathlib, re, subprocess, sys, textwrap
+
+aqui = pathlib.Path(__file__).resolve().parent
+repo = aqui.parent
+if len(sys.argv) != 2:
+    sys.exit(__doc__)
+sale = subprocess.run(
+    [os.environ.get('NOSBAR_CARGO_METADATA', 'cargo'), 'metadata', '--format-version=1', '--locked', '--offline',
+     '--filter-platform=x86_64-unknown-linux-gnu', f'--manifest-path={repo}/shell/Cargo.toml'],
+    stdout=subprocess.PIPE, text=True)
+if sale.returncode:
+    sys.exit('Sin las crates bajadas no hay licencias: cargo fetch --locked')
+datos = json.loads(sale.stdout)
+paquetes = {p['id']: p for p in datos['packages']}
+nodos = {n['id']: n for n in datos['resolve']['nodes']}
+
+# Desde nosbar, por las dependencias normales: ni las de compilar ni las de probar, y tampoco las macros
+# (corren al compilar) ni lo que ellas traen.
+raiz, vistos, faltan = datos['resolve']['root'], set(), [datos['resolve']['root']]
+while faltan:
+    esta = faltan.pop()
+    if esta in vistos:
+        continue
+    vistos.add(esta)
+    if any('proc-macro' in t['kind'] for t in paquetes[esta]['targets']):
+        continue
+    faltan += [d['pkg'] for d in nodos[esta]['deps'] if any(k['kind'] is None for k in d['dep_kinds'])]
+vistos.discard(raiz)
+
+NOMBRES = ('license', 'licence', 'copying', 'notice', 'copyright', 'unlicense')
+textos, lista, sin = {}, [], []
+for p in sorted((paquetes[i] for i in vistos), key=lambda p: (p['name'], p['version'])):
+    quien = f"{p['name']} {p['version']}"
+    lista.append(f"{quien:<40} {p['license'] or p['license_file'] or '?':<44} {p['repository'] or ''}".rstrip())
+    carpeta = pathlib.Path(p['manifest_path']).parent
+    archivos = sorted(a for a in carpeta.iterdir() if a.is_file() and a.name.lower().startswith(NOMBRES))
+    if p['license_file'] and (carpeta / p['license_file']).is_file():
+        archivos.append(carpeta / p['license_file'])
+    if not archivos:
+        sin.append(quien)
+    for a in dict.fromkeys(archivos):
+        textos.setdefault(a.read_text(errors='replace').strip(), []).append(quien)
+for a in sorted((aqui / 'licencias-fuentes').glob('*.txt')):
+    textos.setdefault(a.read_text().strip(), []).append(f'{a.stem} (fonts)')
+
+# Los protocolos de Wayland que no trae ninguna crate: lo suyo va en cada archivo.
+for a in sorted((repo / 'shell/protocols').glob('*.xml')):
+    if m := re.search(r'<copyright>(.*?)</copyright>', a.read_text(), re.S):
+        textos.setdefault(textwrap.dedent(m[1]).strip(), []).append(a.stem)
+
+raya = '\n' + '-' * 100 + '\n'
+partes = ['What nosbar carries inside, and the license of each part.\n\n' + '\n'.join(lista)]
+if sin:
+    partes.append('Published without the text of their license (the line above says which): ' + ', '.join(sin))
+partes += [f"{', '.join(dict.fromkeys(de))}\n\n{texto}" for texto, de in textos.items()]
+pathlib.Path(sys.argv[1]).write_text(raya.join(partes) + '\n')
+print(f'{len(lista)} crates, {len(textos)} textos', file=sys.stderr)
+raros = [l for l in lista if 'GPL' in l and ' OR ' not in l]
+if raros:
+    sys.exit('\n  '.join(['Estas no se pueden meter en el binario con cualquier licencia:', *raros]))

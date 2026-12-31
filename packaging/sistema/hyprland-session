@@ -1,0 +1,10 @@
+#!/bin/sh
+# «Hyprland (nosbar)» en la pantalla de inicio, cuando nosbar viene de un paquete de la distribución. La
+# primera vez pone lo de la persona, que es lo mismo que `nosbar-setup --desktop=hyprland`.
+entrada=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland-nosbar.lua
+if [ ! -e "$entrada" ]; then
+  registro=${XDG_STATE_HOME:-$HOME/.local/state}/nosbar
+  mkdir -p "$registro"
+  /usr/bin/nosbar-setup --desktop=hyprland --yes > "$registro/setup.log" 2>&1 </dev/null
+fi
+exec /usr/bin/start-hyprland -- -c "$entrada"

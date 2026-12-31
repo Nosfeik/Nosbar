@@ -1,0 +1,133 @@
+#!/bin/bash
+# Run a command inside a private Xvfb with i3, optionally taking a shot with maim.
+#
+#   scripts/dev/x-run [--size WxH] [--scale S] [--wait SECS] [--shot FILE.png] [--] CMD [ARGS...]
+#
+# --scale sets Xft.dpi to 96*S (that is what nosbar and i3 read on X11).
+# Without --shot the command runs in the foreground; with --shot it runs in the
+# background, the shot is taken after --wait seconds (default 2) and everything
+# is stopped. The command sees DISPLAY, I3SOCK, XDG_RUNTIME_DIR=<worktree>/.rt,
+# XDG_CONFIG_HOME=<worktree>/.cfg (XDG_CACHE_HOME=.cfg/cache, XDG_STATE_HOME per run)
+# and NOSBAR_HEADLESS_TEST=1 (services/guard.rs: no real effects, see
+# .rt/nosbar-test-effects.log), and runs inside its own dbus session.
+# Xvfb takes an explicit free display from :90 up (never :0: that is the user's).
+# Processes are stopped by PID/process group, never by name.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+
+if [ -z "${_X_RUN_INNER:-}" ]; then
+    mkdir -p "$ROOT/.rt" "$ROOT/.cfg"
+    chmod 700 "$ROOT/.rt" "$ROOT/.cfg"
+    export XDG_RUNTIME_DIR="$ROOT/.rt" XDG_CONFIG_HOME="$ROOT/.cfg" XDG_CACHE_HOME="$ROOT/.cfg/cache" _X_RUN_INNER=1 \
+        NOSBAR_HEADLESS_TEST=1
+    # Never talk to the real session.
+    unset WAYLAND_DISPLAY DISPLAY SWAYSOCK I3SOCK HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
+        XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+SIZE=1920x1080 SCALE=1 WAIT=2 SHOT=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --size) SIZE=$2; shift 2 ;;
+        --scale) SCALE=$2; shift 2 ;;
+        --wait) WAIT=$2; shift 2 ;;
+        --shot) SHOT=$(realpath -m "$2"); shift 2 ;;
+        --) shift; break ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        *) break ;;
+    esac
+done
+
+# shellcheck source=x0-guard.sh
+. "$ROOT/scripts/dev/x0-guard.sh"
+x0_guard_start x-run || exit 1
+
+RUN=$(mktemp -d "$XDG_RUNTIME_DIR/x-run.XXXXXX")
+# State (XDG_STATE_HOME) is per run: the compositor and the bar never reach
+# ~/.local/state, and it goes away with the run.
+mkdir -p "$RUN/state"
+export XDG_STATE_HOME="$RUN/state"
+XVFB_PID= I3_PID= CMD_PID=
+cleanup() {
+    local rc=$?
+    trap - EXIT INT TERM
+    set +e
+    [ -n "$CMD_PID" ] && kill -TERM -- "-$CMD_PID" 2>/dev/null
+    [ -n "$I3_PID" ] && kill -TERM "$I3_PID" 2>/dev/null
+    sleep 0.3
+    [ -n "$XVFB_PID" ] && kill -TERM "$XVFB_PID" 2>/dev/null
+    sleep 0.3
+    [ -n "$CMD_PID" ] && kill -KILL -- "-$CMD_PID" 2>/dev/null
+    [ -n "$I3_PID" ] && kill -KILL "$I3_PID" 2>/dev/null
+    [ -n "$XVFB_PID" ] && kill -KILL "$XVFB_PID" 2>/dev/null
+    rm -rf "$RUN"
+    x0_guard_end x-run || rc=3
+    exit $rc
+}
+trap cleanup EXIT INT TERM
+
+# Xvfb on an explicit display from :90 up. A number is skipped when its lock or
+# socket exists; if two runs race for the same one, the loser's Xvfb exits and
+# the next number is tried. The display is ours only when the lock has our PID.
+XNUM=
+for n in $(seq 90 189); do
+    [ -e "/tmp/.X$n-lock" ] || [ -e "/tmp/.X11-unix/X$n" ] && continue
+    Xvfb ":$n" -screen 0 "${SIZE}x24" -nolisten tcp -noreset > "$RUN/xvfb.log" 2>&1 &
+    XVFB_PID=$!
+    for _ in $(seq 100); do
+        if [ -S "/tmp/.X11-unix/X$n" ] && [ "$(tr -d ' \n' < "/tmp/.X$n-lock" 2>/dev/null)" = "$XVFB_PID" ]; then
+            XNUM=$n
+            break 2
+        fi
+        kill -0 "$XVFB_PID" 2>/dev/null || break
+        sleep 0.1
+    done
+    kill -TERM "$XVFB_PID" 2>/dev/null || true
+    wait "$XVFB_PID" 2>/dev/null || true
+    XVFB_PID=
+done
+[ -n "$XNUM" ] || { cat "$RUN/xvfb.log" >&2; echo "x-run: no free display in :90-:189" >&2; exit 1; }
+export DISPLAY=:$XNUM
+
+DPI=$(awk -v s="$SCALE" 'BEGIN { printf "%d", 96 * s + 0.5 }')
+echo "Xft.dpi: $DPI" | xrdb -nocpp -merge
+
+cat > "$RUN/i3.conf" <<EOF
+font pango:monospace 8
+default_border none
+default_floating_border none
+focus_follows_mouse no
+bindsym Mod4+Return exec true
+EOF
+export I3SOCK="$RUN/i3.sock"
+i3 -c "$RUN/i3.conf" -a > "$RUN/i3.log" 2>&1 &
+I3_PID=$!
+for _ in $(seq 100); do
+    [ -S "$I3SOCK" ] && break
+    kill -0 "$I3_PID" 2>/dev/null || { cat "$RUN/i3.log" >&2; echo "x-run: i3 died" >&2; exit 1; }
+    sleep 0.1
+done
+export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=i3
+
+status=0
+if [ -n "$SHOT" ]; then
+    if [ $# -gt 0 ]; then
+        setsid "$@" &
+        CMD_PID=$!
+    fi
+    sleep "$WAIT"
+    mkdir -p "$(dirname "$SHOT")"
+    maim "$SHOT"
+    echo "x-run: shot $SHOT"
+elif [ $# -gt 0 ]; then
+    setsid "$@" &
+    CMD_PID=$!
+    wait "$CMD_PID" || status=$?
+    CMD_PID=
+else
+    echo "x-run: nothing to run" >&2
+    status=2
+fi
+exit $status

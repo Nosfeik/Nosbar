@@ -1,0 +1,129 @@
+#!/bin/bash
+# A private Hyprland with nosbar inside and no window anywhere: gnome/sesion's sibling, same verbs.
+#   sesion NAME arranca [--size WxH] [--scale S] [--monitores N] [--claro] [--instalado]
+#                                           --instalado: with PERFIL=release's binary installed in the home of the
+#                                           session by hyprland/instalar.sh, and started by what the login entry opens
+#   sesion NAME cmd nosbar notch launcher   any program inside (hyprctl, nosbar, grim …)
+#   sesion NAME ev 'click 900 700; key SUPER+D; type fire'   pointer and keyboard, see ev.py
+#   sesion NAME foto /path.png [OUTPUT]     a picture of the test outputs (or of one: eDP-1, HDMI-A-1)
+#   sesion NAME ajuste KEY VALUE            changes a setting of the bar in that session
+#   sesion NAME log [n]                     the bar's log and Hyprland's warnings; `log todo`: the paths
+#   sesion NAME para                        stops all of it (must say «quedan 0»)
+# Variables: REPO (this one), NUEVO=1 (someone who has just come: no settings, an empty home, and the first setup), PERFIL=prueba|release, CONF=file.lua (the session's Hyprland config; default: the
+# one that `nosbar session config` writes), AJUSTES=settings.toml to start from (default: none), SONIDO, PAQUETES, EQUIPO: see
+# falsos/. Without a bar: SIN_BARRA=1. The recorder works, on the AMD card and with a drawn camera (NOSBAR_REC_CAMERA:
+# another input of ffmpeg; gsr.sh); point recorder.folder at a folder of the session first.
+# Defaults: 2560x1600 at 4/3; the second output is a 1920x1080 at its right.
+# HZ=240: the refresh of its outputs (default 60). MONS="2560x1600 0x0 1.25;1920x1080 2048x0 1": each output's size, place and scale, instead of those options.
+#
+# Hyprland cannot start without a GPU and refuses a purely headless backend ("no allocator available"), so it
+# nests in a `kwin_wayland --virtual` that only lends it the integrated GPU; the session's outputs are
+# Hyprland's own headless ones, with the names of a laptop. Everything runs in a mount and PID namespace where the
+# real /run/user, system bus, X sockets, NVIDIA card, KMS nodes, webcam, battery, recordings and processes do not exist, with a home,
+# buses, PipeWire and system services of its own (../gnome/falsos).
+AQUI=$(cd "$(dirname "$0")" && pwd); REPO=${REPO:-$(cd "$AQUI/../../.." && pwd)}
+n=$1; c=$2; [ $# -ge 2 ] || { sed -n '2,/^AQUI/{/^#/p}' "$0"; exit 2; }; shift 2
+# Short: Hyprland's sockets live 80 characters below XDG_RUNTIME_DIR and the limit is 108.
+[[ $n =~ ^[a-z0-9]{1,12}$ ]] || { echo "invalid name (1 to 12 lowercase letters and digits)"; exit 2; }
+T=/var/tmp/nosbar-$UID/hypr/sesion/$n; R=/tmp/nbh-$n
+export T R
+
+# The webcam of the session is drawn by ffmpeg: the real one is never opened.
+CAMARA='-re -f lavfi -i testsrc2=size={size}:rate={fps}'
+# Everything the session's programs see, and nothing of the caller's.
+entorno() {
+    # The home hangs from XDG_DATA_HOME: services/guard.rs only lets a test bar write inside the XDG dirs.
+    E=(HOME="$T/data/home" USER="$USER" LOGNAME="$USER" SHELL=/bin/bash LANG="${LANG:-en_US.UTF-8}" TERM="${TERM:-dumb}"
+        PATH="$T/bin:$R/bin:/usr/local/bin:/usr/bin" T="$T" R="$R" AQUI="$AQUI" REPO="$REPO"
+        XDG_RUNTIME_DIR="$R" XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data" XDG_CACHE_HOME="$T/cache" XDG_STATE_HOME="$T/state"
+        XDG_DATA_DIRS=/usr/local/share:/usr/share XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland
+        DBUS_SYSTEM_BUS_ADDRESS="unix:path=$R/sistema" PIPEWIRE_REMOTE="$R/pipewire-0"
+        __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
+        LIBVA_DRIVER_NAME=radeonsi NOSBAR_REC_ENCODER="${NOSBAR_REC_ENCODER:-vaapi}"
+        GSETTINGS_BACKEND=keyfile GTK_A11Y=none NO_AT_BRIDGE=1 NOSBAR_HEADLESS_TEST=1 NOSBAR_ASSETS="$REPO/eww/assets"
+        CLAUDE_CONFIG_DIR="$R/claude" NOSBAR_ENLACES="$R/enlaces" SONIDO="$SONIDO" PAQUETES="$PAQUETES" EQUIPO="$EQUIPO"
+        NOSBAR_REC_CAMERA="${NOSBAR_REC_CAMERA:-$CAMARA}")
+    [ -s "$T/bus" ] && E+=(DBUS_SESSION_BUS_ADDRESS="$(cat "$T/bus")")
+    [ -s "$T/vivo" ] && { read -r W S < "$T/vivo"; E+=(WAYLAND_DISPLAY="$W" HYPRLAND_INSTANCE_SIGNATURE="$S"); }
+}
+dentro() {
+    local p; p=$(cat "$T/pid" 2>/dev/null)
+    [ -n "$p" ] && [ -s "$T/vivo" ] && kill -0 "$p" 2>/dev/null || { echo "session $n is not running" >&2; exit 1; }
+    entorno; exec nsenter -t "$p" -U -m -p --preserve-credentials --wd="$PWD" env -i "${E[@]}" "$@"
+}
+# All of it at low priority, and when there is memory for it.
+case $c in arranca|cmd|corre) [ -n "$CON_TOPE" ] || CON_TOPE=1 exec "$AQUI/../tope" $([ "$c" = arranca ] && echo 1500 || echo 100) "$0" "$n" "$c" "$@";; esac
+
+case $c in
+para) python3 -I "$AQUI/../gnome/mata.py" "$R" && rm -f "$T/vivo" "$T/pid" "$T/bus";;
+arranca)
+    TAM=2560x1600 ESCALA=1.333333 N=1 ESQUEMA=dark INSTALADO=
+    while [ $# -gt 0 ]; do case $1 in
+        --size) TAM=$2; shift 2;; --scale) ESCALA=$2; shift 2;; --monitores) N=$2; shift 2;; --claro) ESQUEMA=light; shift;; --instalado) INSTALADO=1; shift;;
+        *) echo "unknown option: $1"; exit 2;; esac; done
+    python3 -I "$AQUI/../gnome/mata.py" "$R" >/dev/null
+    [ -d "$T/run" ] && mv "$T/run" "$(mktemp -d -p "$T" viejo.XXXX)/"
+    mkdir -p "$T"/{config/nosbar,data/dbus-1/services,cache,state,bin,vacio,data/home/{Pictures/Wallpapers,Videos,Documents}}; mkdir -p -m 700 "$T/run/dbus" "$T/run/energia"
+    ln -sfn "$T/run" "$R"; ln -sfn "$R/sistema" "$T/run/dbus/system_bus_socket"; rm -f "$T/vivo" "$T/pid" "$T/bus"
+    BIN=$REPO/shell/target/${PERFIL:-prueba}/nosbar; [ -x "$BIN" ] || { echo "no binary: $BIN"; exit 1; }
+    # The output of the daemon and of its supervisor goes to a file; the rest (nosbar notch …) is the binary as it is.
+    printf '#!/bin/sh\n[ -d "$XDG_RUNTIME_DIR/equipo/bin" ] && PATH=$XDG_RUNTIME_DIR/bin:$XDG_RUNTIME_DIR/equipo/bin\n[ "$*" = "" -o "$*" = session ] && exec "%s" "$@" >> "%s/nosbar.log" 2>&1\nexec "%s" "$@"\n' "$BIN" "$T" "$BIN" > "$T/bin/nosbar"; chmod +x "$T/bin/nosbar"
+    ln -sfn "$AQUI/gsr.sh" "$T/bin/gpu-screen-recorder"
+    # Nothing of a test opens a program of the person at the machine (a click on "search the web"
+    # would start their browser). What would be opened is only written down.
+    printf '#!/bin/sh\necho "$(date +%%T) $*" >> "%s/abierto.log"\n' "$T" > "$T/bin/xdg-open"; chmod +x "$T/bin/xdg-open"
+    # Read only: the fonts and icon themes of this machine.
+    for d in fonts icons; do [ -e "$HOME/.local/share/$d" ] && ln -sfn "$HOME/.local/share/$d" "$T/data/$d"; done
+    [ -d "$HOME/.fonts" ] && ln -sfn "$HOME/.fonts" "$T/data/home/.fonts"
+    if [ -n "$NUEVO" ]; then
+        rm -rf "${T:?}/config" "$T/cache" "$T/state" "$T/data/home"; mkdir -p "$T"/{config/nosbar,cache,state,data/home}
+    else
+        for f in /usr/share/hypr/wall[0-2].png; do cp -n "$f" "$T/data/home/Pictures/Wallpapers/"; done
+        # Whoever is in a session of tests has been here before: without the first setup.
+        [ -e "$T/config/nosbar/settings.toml" ] || printf 'version = 1\n\n[general]\nwelcomed = true\n' > "$T/config/nosbar/settings.toml"
+    fi
+    # Nothing here indexes files or asks for keyrings.
+    for s in org.freedesktop.{LocalSearch3,Tracker3}{,.Miner.Files,.Miner.Extract,.Writeback} org.freedesktop.secrets org.gnome.keyring; do
+        printf '[D-BUS Service]\nName=%s\nExec=/usr/bin/false\n' "$s" > "$T/data/dbus-1/services/$s.service"; done
+    : > "$T/nosbar.log"; [ -n "$AJUSTES" ] && cp "$AJUSTES" "$T/config/nosbar/settings.toml"
+    # Settings that come from a real session may have apps pinned to the dock, one click away from a
+    # walk's pointer: a test dock has a terminal and nothing else.
+    sed -i 's/^pinned = .*/pinned = "kitty.desktop"/' "$T/config/nosbar/settings.toml"
+    noms=(eDP-1 HDMI-A-1 DP-1 DP-2); M= x=0
+    if [ -n "$MONS" ]; then
+        i=0; while read -r t pos e; do M+="${noms[i++]} $t@${HZ:-60} $pos $e;"; done < <(tr ';' '\n' <<< "$MONS" | grep .)
+        N=0
+    fi
+    for ((i = 0; i < N; i++)); do
+        t=$TAM e=$ESCALA; [ $i -gt 0 ] && t=1920x1080 e=1
+        M+="${noms[i]} $t@${HZ:-60} ${x}x0 $e;"; x=$(python3 -c "print(round($x + ${t%x*} / $e))")
+    done
+    entorno
+    # The config is the one that nosbar writes, as in a real session. Without a bar, or if it can't, the one of the tests.
+    if [ -n "$INSTALADO" ]; then
+        # Its log goes nowhere, as in a real session.
+        env -i "${E[@]}" "$REPO/hyprland/instalar.sh" --sin-compilar > "$T/instalar.log" 2>&1 || { cat "$T/instalar.log"; exit 1; }
+        CONF=$T/config/hypr/hyprland-nosbar.lua
+        printf '#!/bin/sh\nexec "%s" "$@"\n' "$T/data/home/.local/bin/nosbar" > "$T/bin/nosbar"
+    fi
+    if [ -z "$CONF" ] && [ -z "$SIN_BARRA" ]; then CONF=$(env -i "${E[@]}" NOSBAR_BIN="$T/bin/nosbar" "$BIN" session config 2>> "$T/nosbar.log") || CONF=; fi
+    E+=(NBH_CONF="${CONF:-$REPO/shell/tests/wayland/hyprland.lua}" NBH_MONS="$M" ESQUEMA="$ESQUEMA" SIN_BARRA="$SIN_BARRA"
+        LIBSEAT_BACKEND=seatd HYPRLAND_NO_CRASHREPORTER=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1)
+    [ -n "$INSTALADO" ] || E+=(NOSBAR_BIN="$T/bin/nosbar")
+    # The namespace first, then a bus, then the rest (adentro.sh). No new privileges: kwin's file
+    # capability would hide its environment, and `para` finds processes by it.
+    setsid env -i "${E[@]}" REAL="$HOME" unshare --map-current-user --mount --pid --fork --kill-child --mount-proc --keep-caps bash "$AQUI/adentro.sh" > "$T/sesion.log" 2>&1 < /dev/null &
+    up=$!; for _ in $(seq 50); do p=$(cat /proc/$up/task/$up/children 2>/dev/null); [ -n "$p" ] && break; sleep .02; done; echo $p > "$T/pid"
+    for _ in $(seq 200); do [ -s "$T/listo" ] && break; [ -s "$T/pid" ] && ! kill -0 "$(cat "$T/pid")" 2>/dev/null && break; sleep .1; done
+    if [ ! -s "$T/vivo" ] || [ ! -s "$T/listo" ]; then tail -n 20 "$T/sesion.log" "$T/kwin.log" "$T/hypr.log"; echo "session $n did not start"; "$0" "$n" para; exit 1; fi
+    cat "$T/listo"; rm -f "$T/listo";;
+ev) dentro python3 -I "$AQUI/ev.py" manda "$@";;
+foto) f=$(realpath -m "$1"); mkdir -p "$(dirname "$f")"; dentro grim ${2:+-o "$2"} "$f";;
+cmd|corre) dentro "$@";;
+ajuste) dentro nosbar settings set "$@";;
+log) if [ "$1" = todo ]; then ls "$T"/*.log "$R"/*.log "$R"/hypr/*/hyprland.log; exit; fi
+    echo "== nosbar"; tail -"${1:-40}" "$T/nosbar.log"
+    echo "== hyprland"; grep -aE "ERR|CRIT|WARN|error" "$R"/hypr/*/hyprland.log | tail -"${1:-40}";;
+env) entorno; printf '%q\n' "${E[@]}";;
+*) echo "unknown: $c"; exit 2;;
+esac

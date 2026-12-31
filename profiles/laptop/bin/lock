@@ -1,0 +1,94 @@
+#!/bin/sh
+# Bloqueo de pantalla: el lockscreen de nosbar (`nosbar lock`), con
+# i3lock de respaldo.
+#   lock          Super+L y el bloqueo por inactividad de la barra (Ajustes → Pantalla)
+#   lock --idle   lo llama xss-lock (5 min sin uso, antes de suspender)
+#
+# Los tiempos: 5 min → bloquear, 10 min → apagar pantalla, 30 min →
+# suspender. Bloquear y apagar la pantalla lo hacen `xset s 300` + xss-lock y
+# `xset dpms 600`. X11 no tiene un tercer temporizador, entonces con --idle
+# suspendo 25 min después de bloquear (300 s + 1500 s = 30 min) si la sesión
+# sigue bloqueada. systemctl suspend respeta los inhibidores de logind.
+#
+# Respaldo: `nosbar lock` sale con 0 solo cuando se desbloquea con la
+# contraseña. Si sale con otra cosa (no existe, no pudo agarrar el teclado,
+# error de X, se cayó, lo mataron con una señal), aquí mismo se corre i3lock,
+# así que la sesión nunca se queda abierta. Si i3lock tampoco puede, se
+# reintenta ~10 s.
+suspend_after=1500
+
+# Ya bloqueada con i3lock en este display (Super+L, inactividad): no abrir
+# otro. Un i3lock de otra sesión (otro display) no cuenta. Si ya está el
+# lockscreen de nosbar, `nosbar lock` lo ve solo y avisa "ready"
+# hasta que ese tape la pantalla.
+#
+# Antes de suspender (con el sleep lock de xss-lock) decide `nosbar
+# lock`: solo cuenta un i3lock que ya bloqueó la pantalla (su ventana
+# encima y el teclado agarrado). Uno que sigue arrancando o se atoró no.
+if [ -z "$XSS_SLEEP_LOCK_FD" ] || ! command -v nosbar >/dev/null 2>&1; then
+    for pid in $(pgrep -x -u "$(id -u)" i3lock); do
+        tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qxF "DISPLAY=$DISPLAY" && exit 0
+    done
+fi
+
+timer=
+if [ "$1" = --idle ]; then
+    # El temporizador no se queda con el fd del sleep lock de xss-lock
+    # (--transfer-sleep-lock), si no logind espera a que se cierre para suspender.
+    (
+        [ -n "$XSS_SLEEP_LOCK_FD" ] && eval "exec $XSS_SLEEP_LOCK_FD<&-"
+        sleep "$suspend_after" && systemctl suspend
+    ) &
+    timer=$!
+fi
+
+# Antes de suspender, xss-lock --transfer-sleep-lock nos pasa el fd de su
+# sleep lock (XSS_SLEEP_LOCK_FD) y logind no suspende hasta que se cierran
+# todas sus copias (o pasa InhibitDelayMaxSec). Lo suelto cuando el lockscreen
+# avisa por el fifo que ya tapó la pantalla ("ready"); si sale antes de avisar,
+# me lo quedo y lo hereda i3lock, así la pantalla queda tapada antes de dormir.
+status=1
+if command -v nosbar >/dev/null 2>&1; then
+    fifo=
+    if [ -n "$XSS_SLEEP_LOCK_FD" ] && [ -e "/dev/fd/$XSS_SLEEP_LOCK_FD" ]; then
+        fifo="${XDG_RUNTIME_DIR:-/tmp}/nosbar-lock-ready.$$"
+        rm -f "$fifo"
+        mkfifo -m 600 "$fifo" 2>/dev/null || fifo=
+    fi
+    if [ -n "$fifo" ]; then
+        nosbar lock --ready-fd 3 3>"$fifo" &
+        pid=$!
+        ready=
+        # Regresa con "ready" o con EOF si nosbar salió o se cayó antes.
+        read -r ready <"$fifo"
+        rm -f "$fifo"
+        [ "$ready" = ready ] && eval "exec $XSS_SLEEP_LOCK_FD<&-"
+        wait "$pid"
+        status=$?
+    else
+        # -n de i3lock: se queda en primer plano hasta desbloquear, xss-lock
+        # necesita saber cuándo se desbloquea.
+        nosbar lock
+        status=$?
+    fi
+fi
+
+if [ "$status" -ne 0 ]; then
+    echo "lock: nosbar lock salió con $status, uso i3lock" >&2
+    # i3lock también se rinde (sale con 1) si no agarra el teclado, por
+    # ejemplo con una tecla apretada o un menú abierto, o si lo matan. Lo
+    # reintento unos segundos antes de dejar la sesión abierta.
+    tries=0
+    until i3lock -n -e -f -c 171717; do
+        tries=$((tries + 1))
+        [ "$tries" -ge 20 ] && break
+        sleep 0.5
+    done
+fi
+
+# Primero el sleep del temporizador (si no se queda huérfano 25 min), luego él.
+if [ -n "$timer" ]; then
+    pkill -P "$timer" 2>/dev/null
+    kill "$timer" 2>/dev/null
+fi
+exit 0

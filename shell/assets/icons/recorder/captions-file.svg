@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13.12 3H6.75A1.5 1.5 0 0 0 5.25 4.5V19.5A1.5 1.5 0 0 0 6.75 21H17.25A1.5 1.5 0 0 0 18.75 19.5V8.62Z"/>
+  <path d="M13.12 3V8.62H18.75"/>
+  <g id="lines">
+  <path d="M9 13.12H12.4M15 13.12H15.1M9 16.5H9.1M11.6 16.5H15" stroke-width="1.75" data-play="from draw 0 in 360 even"/>
+  </g>
+</svg>

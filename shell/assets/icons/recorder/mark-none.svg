@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="edges">
+  <path d="M6.38 3H3V21H6.38M17.62 3H21V21H17.62"/>
+  </g>
+  <g id="cross" data-play="from turn -90 at 12 12 in 320">
+  <path d="M9 9L15 15M15 9L9 15"/>
+  </g>
+</svg>

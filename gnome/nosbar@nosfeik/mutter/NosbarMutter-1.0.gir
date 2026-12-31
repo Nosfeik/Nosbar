@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- La misma función de Meta.ShapedTexture, que en su GIR no admite null: es la única forma de
+     quitar una máscara. La compilan instalar.sh y scripts/dev/gnome/sesion. -->
+<repository version="1.2" xmlns="http://www.gtk.org/introspection/core/1.0" xmlns:c="http://www.gtk.org/introspection/c/1.0">
+  <include name="GObject" version="2.0"/>
+  <namespace name="NosbarMutter" version="1.0">
+    <function name="set_mask_texture" c:identifier="meta_shaped_texture_set_mask_texture">
+      <return-value transfer-ownership="none"><type name="none" c:type="void"/></return-value>
+      <parameters>
+        <parameter name="stex" transfer-ownership="none"><type name="GObject.Object" c:type="GObject*"/></parameter>
+        <parameter name="mask" transfer-ownership="none" nullable="1"><type name="GObject.Object" c:type="GObject*"/></parameter>
+      </parameters>
+    </function>
+  </namespace>
+</repository>

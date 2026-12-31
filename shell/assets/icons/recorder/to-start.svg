@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="wall" data-play="move -1.4 0 after 200 in 200">
+  <path d="M5.25 5.25V18.75"/>
+  </g>
+  <g id="play" data-play="move 2.25 0 > -1.4 0 in 400">
+  <path d="M18.75 5.9V18.1L9.4 12Z" fill="currentColor"/>
+  </g>
+</svg>

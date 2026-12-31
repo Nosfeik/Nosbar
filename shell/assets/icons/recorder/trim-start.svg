@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="cross" data-play="move -1.6 0; fade 0 in 420">
+  <path d="M3 9.5L8 14.5M8 9.5L3 14.5"/>
+  </g>
+  <g id="cut">
+  <path d="M12 3V21"/>
+  <path d="M9.75 3H14.25L12 5.4Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="right">
+  <path d="M16.5 7.5H19.5A1.5 1.5 0 0 1 21 9V15A1.5 1.5 0 0 1 19.5 16.5H16.5"/>
+  </g>
+</svg>

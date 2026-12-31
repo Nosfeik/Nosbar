@@ -1,0 +1,189 @@
+# i3 config — translation of Aylur's hyprland.conf (branch `eww`) for X11.
+# Hyprland → i3 notes are inline. mod = Super.
+#
+# This file is the base shared by every machine. Binds, rules and autostart
+# that change between machines live in a profile, loaded by the `include` at
+# the end (profiles/<name>/i3.conf → ~/.config/i3-local/profile.conf):
+#   profiles/vm      a virtual machine: the rest of Aylur's binds.
+#   profiles/laptop  a physical machine: picom and other binds.
+# See profiles/README.md.
+
+set $mod Mod4
+set $term ~/.config/i3-local/session-exec kitty
+
+# ---------------------------------------------------------------- the bar
+# Bar position: left (Aylur's vertical bar) or top (Aylur's topbar setup).
+# `nosbar bar` opens the bar and sets i3's gaps so
+# tiled windows never go under it. This is only the starting position:
+# $mod+Shift+b switches it and the choice is remembered across reloads and
+# logins (~/.cache/bar-daemon/bar-position; delete it and "position" in
+# ~/.config/nosbar/settings.toml to use this one again).
+set $bar_position left
+
+# ---------------------------------------------------------------- look
+# theme.conf: gaps_in = 8, gaps_out = 16, border_size = 2, rounding = 11
+# Hyprland's gaps_in is per side (8 + 8 between windows); i3 adds the
+# inner gap to the outer one at the screen edges, so inner 16 / outer 0
+# gives 16px between windows and 16px to the screen edge, like Hyprland.
+# The bar's reserved width (LEFT_RESERVED/TOP_RESERVED in nosbar) counts
+# on this inner 16: don't change it in a profile.
+# Window rounding depends on the profile; the bar rounds its own panels.
+gaps inner 16
+gaps outer 0
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders none
+font pango:Ubuntu Nerd Font 10
+
+# col.active_border = rgba(51a4e766): i3 borders have no alpha, so the 40%
+# blue is pre-blended over Aylur's background (#171717).
+# col.inactive_border = rgb(2a2a2a)
+# class                 border  backgr. text    indicator child_border
+client.focused          #2e4f6a #2e4f6a #eeeeee #2e4f6a   #2e4f6a
+client.focused_inactive #2a2a2a #2a2a2a #eeeeee #2a2a2a   #2a2a2a
+client.unfocused        #2a2a2a #2a2a2a #eeeeee #2a2a2a   #2a2a2a
+client.urgent           #e67090 #e67090 #171717 #e67090   #e67090
+client.background       #171717
+
+# settings.conf: follow_mouse = 1, dwindle with preserve_split
+focus_follows_mouse yes
+default_orientation auto
+workspace_layout default
+
+# ---------------------------------------------------------------- rules
+for_window [window_role="pop-up"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [title="(?i)color picker"] floating enable
+
+# Apps flotantes, centradas, con tamaño en % del monitor.
+for_window [class="(?i)^(org\.gnome\.Nautilus|nautilus|thunar|org\.kde\.dolphin|dolphin|pcmanfm|pcmanfm-qt|nemo|caja|nemo-desktop)$" window_type="normal"] floating enable, resize set 70 ppt 72 ppt, move position center
+for_window [class="(?i)^(rog-control-center|RogControlCenter|org\.opengamingcollective\.rog-control-center)$" window_type="normal"] floating enable, resize set 74 ppt 78 ppt, move position center
+for_window [class="(?i)^(org\.gnome\.Settings|gnome-control-center|systemsettings|org\.kde\.systemsettings)$" window_type="normal"] floating enable, resize set 74 ppt 78 ppt, move position center
+for_window [class="(?i)^(pavucontrol|org\.pulseaudio\.pavucontrol|pwvucontrol|com\.saivert\.pwvucontrol)$" window_type="normal"] floating enable, resize set 54 ppt 62 ppt, move position center
+for_window [class="(?i)^(nm-connection-editor|nm-applet)$" window_type="normal"] floating enable, resize set 52 ppt 58 ppt, move position center
+for_window [class="(?i)^(blueman-manager|blueman-adapters|blueberry\.py)$" window_type="normal"] floating enable, resize set 42 ppt 48 ppt, move position center
+for_window [class="(?i)^(transmission-gtk|com\.transmissionbt\.Transmission)$" window_type="normal"] floating enable, resize set 68 ppt 72 ppt, move position center
+for_window [class="(?i)^(org\.gnome\.FileRoller|file-roller|org\.kde\.ark|ark)$" window_type="normal"] floating enable, resize set 62 ppt 68 ppt, move position center
+for_window [class="(?i)^(be\.alexandervanhee\.gradia|gradia)$" window_type="normal"] floating enable, resize set 70 ppt 75 ppt, move position center
+# Editor de capturas de la barra (nosbar screenshot edit), del tamaño de Gradia.
+for_window [class="^nosbar-editor$"] floating enable, resize set 70 ppt 75 ppt, move position center
+# Visores de imágenes y video: se abren para ver algo rápido y se cierran.
+for_window [class="(?i)^(eog|org\.gnome\.eog|org\.gnome\.Loupe|loupe|ristretto|gthumb|imv|sxiv|nsxiv|feh)$" window_type="normal"] floating enable, resize set 70 ppt 75 ppt, move position center
+for_window [class="(?i)^(mpv|vlc)$" window_type="normal"] floating enable, resize set 70 ppt 72 ppt, move position center
+# Utilidades del sistema: discos, espacio, procesos, impresoras.
+for_window [class="(?i)^(gnome-disks|org\.gnome\.DiskUtility|baobab|org\.gnome\.baobab|gnome-system-monitor|org\.gnome\.SystemMonitor|xfce4-taskmanager|gparted|system-config-printer)$" window_type="normal"] floating enable, resize set 70 ppt 72 ppt, move position center
+# virt-manager: solo la ventana principal flota; las consolas de las VMs van tiled.
+for_window [class="(?i)^virt-manager$" title="^Virtual Machine Manager$"] floating enable, resize set 46 ppt 56 ppt, move position center
+# Llaveros y gestores de contraseñas.
+for_window [class="(?i)^(seahorse|org\.gnome\.seahorse\.Application|keepassxc|org\.keepassxc\.KeePassXC)$" window_type="normal"] floating enable, resize set 62 ppt 70 ppt, move position center
+# Apariencia y monitores (GTK/Qt, xfce4-settings, arandr).
+for_window [class="(?i)^(nwg-look|lxappearance|qt5ct|qt6ct|kvantummanager|xfce4-appearance-settings|xfce4-settings-manager|xfce4-display-settings|arandr)$" window_type="normal"] floating enable, resize set 60 ppt 68 ppt, move position center
+# Ventanas secundarias de navegadores y apps (Biblioteca de Firefox, Acerca de,
+# Preferencias) y Picture-in-Picture, que se queda visible en todos los workspaces.
+for_window [window_role="(?i)^(Organizer|About|Preferences|task_dialog|bubble)$"] floating enable, move position center
+for_window [title="^Picture-in-Picture$"] floating enable, sticky enable, resize set 30 ppt 30 ppt
+
+# Herramientas chicas y prompts de autenticación: flotantes y centradas, con su tamaño.
+for_window [class="(?i)^rofi$"] floating enable, move position center
+for_window [class="(?i)^(org\.gnome\.Calculator|gnome-calculator|qalculate-gtk|org\.kde\.kcalc|kcalc)$"] floating enable, move position center
+for_window [class="(?i)^(org\.gnome\.design\.Palette|org\.gnome\.Characters|gnome-characters|org\.gnome\.font-viewer|gnome-font-viewer)$"] floating enable, move position center
+for_window [class="(?i)^(org\.kde\.polkit-kde-authentication-agent-1|polkit-kde-authentication-agent-1|polkit-gnome-authentication-agent-1|hyprpolkitagent)$"] floating enable, move position center
+for_window [class="(?i)^(pinentry|pinentry-.*|gcr-prompter|gcr-viewer)$"] floating enable, move position center
+for_window [class="(?i)^(zenity|org\.gnome\.Zenity|yad|org\.gnome\.FileRoller\.Progress)$"] floating enable, move position center
+
+# Selectores de archivos y diálogos (después de los tamaños de las apps).
+for_window [class="(?i)^(xdg-desktop-portal(-gtk|-gnome|-kde|-hyprland)?|org\.freedesktop\.impl\.portal\.desktop\.(gtk|gnome|kde))$"] floating enable, resize set 65 ppt 70 ppt, move position center
+for_window [title="^(Open File(s)?|Save File|Save As|Select (a )?(File|Folder)|Choose (a )?(File|Folder)|File (Upload|Download))(\.\.\.|…)?$"] floating enable, resize set 65 ppt 70 ppt, move position center
+# nosbar: the launcher, clipboard, wallpaper picker and power menu are managed windows (they
+# need keyboard focus); the bar and the other popups are override-redirect.
+for_window [class="^nosbar$"] floating enable, border pixel 0, move position 0 0
+
+# ---------------------------------------------------------------- autostart
+# The wallpaper (feh) and the shell itself start from the profile: each
+# machine needs its own steps before them (xrdb, xrandr...).
+exec_always --no-startup-id ~/.config/i3-local/session-exec nosbar bar default $bar_position
+
+# ---------------------------------------------------------------- binds
+floating_modifier $mod
+tiling_drag modifier titlebar
+
+# VirtualBox, virt-manager y QEMU: Super va al guest con foco y mouse dentro.
+# Al sacar el mouse vuelven los atajos del host. VMware se encarga solo.
+# Sin grab: Ctrl+Alt+←/→ o 1..0 cambia de workspace; Ctrl+Alt+f pone/quita fullscreen.
+mode "passthrough" {
+    bindsym Control+Mod1+Left workspace prev_on_output
+    bindsym Control+Mod1+Right workspace next_on_output
+    bindsym Control+Mod1+1 workspace number 1
+    bindsym Control+Mod1+2 workspace number 2
+    bindsym Control+Mod1+3 workspace number 3
+    bindsym Control+Mod1+4 workspace number 4
+    bindsym Control+Mod1+5 workspace number 5
+    bindsym Control+Mod1+6 workspace number 6
+    bindsym Control+Mod1+7 workspace number 7
+    bindsym Control+Mod1+8 workspace number 8
+    bindsym Control+Mod1+9 workspace number 9
+    bindsym Control+Mod1+0 workspace number 10
+    bindsym Control+Mod1+f fullscreen toggle
+}
+
+# Print: region (drag on the frozen screen) / monitor under the pointer, with the
+# frame and watermark, saved to ~/Pictures/Screenshots and copied (nosbar)
+bindsym --release Print exec --no-startup-id nosbar screenshot region
+bindsym --release Shift+Print exec --no-startup-id nosbar screenshot full
+
+# Launchers
+bindsym $mod+Return exec --no-startup-id $term
+bindsym $mod+d exec --no-startup-id nosbar toggle app_launcher
+# Settings (Ajustes): also the bar's avatar and gear, and quicksettings
+bindsym $mod+comma exec --no-startup-id nosbar toggle settings
+# wallpaper picker (images from ~/.config/wallpapers; also in the bar's tools)
+bindsym $mod+Shift+comma exec --no-startup-id nosbar toggle wallpapers
+# clipboard history, resolution menu, next keyboard layout (additions)
+bindsym $mod+v exec --no-startup-id nosbar toggle clipboard
+bindsym $mod+Shift+d exec --no-startup-id nosbar toggle display
+bindsym $mod+space exec --no-startup-id nosbar keyboard next
+# switch the bar between left and top (remembered)
+bindsym $mod+Shift+b exec --no-startup-id nosbar bar toggle
+
+# Bindings
+bindsym Control+Mod1+Delete exit
+bindsym $mod+q kill
+
+# Switch workspaces (the bar shows the fixed workspaces 1-10). `nosbar
+# workspace N` runs `workspace number N` after tagging the windows with the
+# direction (_NOSBAR_WS_DIR) so picom can slide the right way; it works without
+# the daemon too.
+bindsym $mod+1 exec --no-startup-id nosbar workspace 1
+bindsym $mod+2 exec --no-startup-id nosbar workspace 2
+bindsym $mod+3 exec --no-startup-id nosbar workspace 3
+bindsym $mod+4 exec --no-startup-id nosbar workspace 4
+bindsym $mod+5 exec --no-startup-id nosbar workspace 5
+bindsym $mod+6 exec --no-startup-id nosbar workspace 6
+bindsym $mod+7 exec --no-startup-id nosbar workspace 7
+bindsym $mod+8 exec --no-startup-id nosbar workspace 8
+bindsym $mod+9 exec --no-startup-id nosbar workspace 9
+bindsym $mod+0 exec --no-startup-id nosbar workspace 10
+
+# Audio / media keys. `nosbar volume` moves 5% capped at 100% (same as
+# wpctl -l 1 in Hyprland) and shows the bar's OSD.
+bindsym XF86AudioRaiseVolume exec --no-startup-id nosbar volume up
+bindsym XF86AudioLowerVolume exec --no-startup-id nosbar volume down
+bindsym XF86AudioMute        exec --no-startup-id nosbar volume mute-toggle
+bindsym XF86AudioMicMute     exec --no-startup-id nosbar volume mic-toggle
+bindsym XF86AudioPlay        exec --no-startup-id nosbar player preferred play-pause
+bindsym XF86AudioPause       exec --no-startup-id nosbar player preferred play-pause
+bindsym XF86AudioStop        exec --no-startup-id nosbar player preferred play-pause
+bindsym XF86AudioPrev        exec --no-startup-id nosbar player preferred prev
+bindsym XF86AudioNext        exec --no-startup-id nosbar player preferred next
+
+# i3 specifics (no Hyprland counterpart): reload/restart.
+# `reload` resets gaps to the values above but, unlike `restart`, does not
+# re-run exec_always: without re-running `bar`, windows slide under the bar.
+# The resize mode is in each profile (it opens with a different key).
+bindsym $mod+Shift+r reload; exec --no-startup-id nosbar bar default $bar_position
+bindsym $mod+Shift+c restart
+
+# Per-machine profile (profiles/<name>/i3.conf) and extras. Missing files are fine.
+# zz-nosbar-settings.conf is generated by the bar (Settings): its gap and where
+# the workspaces go, so they survive a reload.
+include ~/.config/i3-local/*.conf

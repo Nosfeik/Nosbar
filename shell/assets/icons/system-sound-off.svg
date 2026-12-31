@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<mask id="m"><path fill="#fff" stroke="none" d="M0 0h24v24H0z"/><path stroke="#000" stroke-width="5.25" d="M4.5 3.75 19.5 20.25" data-play="from draw 0 in 300"/></mask>
+<g mask="url(#m)"><path d="M3 8.625h4.125L12 4.5v15l-4.875-4.125H3z"/><path d="M16.5 8.3a5.6 5.6 0 0 1 0 7.4"/></g>
+<path d="M4.5 3.75 19.5 20.25" data-play="from draw 0 in 300"/>
+</svg>

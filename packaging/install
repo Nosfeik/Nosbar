@@ -1,0 +1,258 @@
+#!/bin/bash
+# Installs nosbar for your user from a package that is already built: nothing is compiled.
+#   install                      checks what is missing, says what it will write, asks and installs
+#   install --check              only the check
+#   install --dry-run            the check and what it would write, without writing
+#   install --uninstall          takes everything back; your settings, notes and history stay
+#   install --window             the same, in a window
+# Options:
+#   --desktop=gnome|hyprland     which one (by default the session's, or the one you have)
+#   --set=KEY=VALUE              a setting of the bar from the start, like notch.bar_position=left
+#   --keep-shortcuts             GNOME keeps the shortcuts that collide with nosbar's
+#   --sudo                       runs the commands that need root instead of only printing them
+#   --optional                   with --sudo, the optional packages too
+#   --yes                        does not ask
+#   --lang=es|en                 by default, the system's language
+#   --version, --help
+# It ends with 0 if all went well, 2 with a wrong option, 3 if something required is missing and 4 if
+# nosbar does not run on this desktop.
+#
+# Es la entrada del .tar.gz y también `nosbar-setup`, la de los paquetes de cada distribución. Lo que hace
+# en cada escritorio está en gnome/ y hyprland/.
+set -Eeuo pipefail
+raiz=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+# La copia que se queda en la persona, cuando nosbar viene del paquete de su distribución: manda el del
+# paquete, que está al día.
+if [[ $raiz -ef $HOME/.local/lib/nosbar/instalador && -L $HOME/.local/lib/nosbar/nosbar && -x /usr/share/nosbar/install ]]; then
+  exec /usr/share/nosbar/install "$@"
+fi
+
+uso() {
+  if [[ $idioma = es ]]; then
+    cat <<'U'
+install                    revisa qué falta, dice qué va a escribir, pregunta e instala
+install --check            nada más revisa
+install --dry-run          revisa y dice qué escribiría, sin escribir
+install --uninstall        lo quita y regresa lo que había; tus ajustes, notas e historial se quedan
+install --window           lo mismo, con ventana
+
+  --desktop=gnome|hyprland   en cuál (si no, el de la sesión o el que tengas)
+  --set=CLAVE=VALOR          un ajuste de la barra desde el principio, como notch.bar_position=left
+  --keep-shortcuts           le deja a GNOME los atajos que chocan
+  --sudo                     corre los comandos que piden root, en vez de nada más decirlos
+  --optional                 con --sudo, también los paquetes opcionales
+  --yes                      no pregunta
+  --lang=es|en               si no, el idioma del sistema
+  --version, --help
+U
+  else
+    sed -n '3,17s/^#   //p;s/^# Options:$//p' "$raiz/install"
+  fi
+}
+
+quiere=instalar escritorio='' pide_si=1 con_sudo='' con_opcionales='' ventana='' mal='' ajustes=() pasa=()
+for a in "$@"; do
+  case $a in
+    --check) quiere=revisar ;;
+    --dry-run) quiere=ver ;;
+    --uninstall) quiere=quitar ;;
+    --window) ventana=1 ;;
+    --desktop=gnome | --desktop=hyprland) escritorio=${a#*=} ;;
+    --set=?*.?*=?*) ajustes+=("--ajuste=${a#*=}") ;;
+    --keep-shortcuts) pasa+=(--sin-atajos) ;;
+    --sudo) con_sudo=1 ;;
+    --optional) con_opcionales=1 ;;
+    --yes | -y) pide_si='' ;;
+    --lang=es | --lang=en) export NOSBAR_IDIOMA=${a#*=} ;;
+    --version) quiere=version ;;
+    --help | -h) quiere=uso ;;
+    *) mal=$a ;;
+  esac
+done
+# shellcheck source=../instalador/revisar.sh
+source "$raiz/instalador/revisar.sh"
+
+de_paquete() { sed -n "s/^$1=//p" "$raiz/VERSION"; }
+si_no() { # la pregunta; sin terminal es que no
+  [[ $pide_si ]] || return 0
+  local r
+  [[ -t 0 ]] || { di "Sin terminal no puedo preguntar: usa --yes." "There is no terminal to ask in: use --yes." >&2; return 1; }
+  read -rp "$1 " r
+  [[ $r = [sSyY]* ]]
+}
+
+[[ ! $mal ]] || { di "No conozco la opción $mal" "Unknown option $mal" >&2; uso >&2; exit 2; }
+case $quiere in
+  uso) uso; exit ;;
+  version) echo "nosbar $(de_paquete version) ($(de_paquete commit))"; exit ;;
+esac
+[[ $EUID != 0 || $quiere = revisar ]] || { di "Córrelo con tu usuario, sin sudo." "Run it as your user, without sudo." >&2; exit 1; }
+if [[ $ventana ]]; then
+  exec "$raiz/instalar" "--idioma=$idioma" ${escritorio:+"--escritorio=$escritorio"}
+fi
+
+estados=${XDG_STATE_HOME:-$HOME/.local/state}/nosbar
+puestos() { # en cuáles está instalado
+  local e
+  for e in gnome hyprland; do
+    [[ ! -e $estados/instalacion-$e/rutas ]] || echo "$e"
+  done
+}
+
+# ---------------------------------------------------------------- quitar
+
+if [[ $quiere = quitar ]]; then
+  mapfile -t cuales < <(if [[ $escritorio ]]; then echo "$escritorio"; else puestos; fi)
+  ((${#cuales[@]})) || { di "No está instalado." "It is not installed."; exit; }
+  di "Voy a quitar nosbar de: ${cuales[*]}" "About to remove nosbar from: ${cuales[*]}"
+  si_no "$(di '¿Sigo? [s/N]' 'Continue? [y/N]')" || exit 1
+  # Se borra a sí mismo si es la copia: por eso ya no se lee nada de aquí después.
+  for e in "${cuales[@]}"; do "$raiz/$e/desinstalar.sh"; done
+  exit
+fi
+
+# ---------------------------------------------------------------- en qué escritorio
+
+declare -A nombre=([gnome]='GNOME' [hyprland]='Hyprland')
+sesion=${XDG_CURRENT_DESKTOP-}
+if [[ ! $escritorio ]]; then
+  case :$sesion: in
+    *:GNOME:*) escritorio=gnome ;;
+    *:Hyprland:*) escritorio=hyprland ;;
+    *)
+      # Desde otra sesión, o sin ninguna: el que haya y sirva.
+      for e in gnome hyprland; do
+        if sirve "$e" "$(version_de "$e")"; then escritorio=$e; break; fi
+      done
+      ;;
+  esac
+fi
+
+echo "nosbar $(de_paquete version) ($(de_paquete commit))"
+sistema=$(de_sistema PRETTY_NAME)
+if [[ ! $escritorio ]]; then
+  echo "${sistema:-Linux}${sesion:+, $sesion}"
+  di "Aquí no corre nosbar: necesita GNOME $(pide gnome) o Hyprland $(pide hyprland)." \
+    "nosbar does not run here: it needs GNOME $(pide gnome) or Hyprland $(pide hyprland)."
+  for e in gnome hyprland; do
+    v=$(version_de "$e")
+    [[ ! $v ]] || di "Tienes ${nombre[$e]} $v." "You have ${nombre[$e]} $v."
+  done
+  exit 4
+fi
+version=$(version_de "$escritorio")
+echo "${sistema:-Linux}, ${nombre[$escritorio]} ${version:-—}"
+
+# ---------------------------------------------------------------- qué falta
+
+distro=$(cual_distro)
+instala=$(instala_con "$distro")
+falta() { # clases: los renglones de lo que falta
+  local r
+  for r in "${todo[@]}"; do
+    [[ " $* " != *" ${r%%|*} "* || $r != *'|no|'* ]] || printf '%s\n' "$r"
+  done
+}
+lista() { # clases, con para qué
+  local n es en
+  while IFS='|' read -r _ _ n es en _; do
+    if [[ $idioma = es ]]; then en=$es; fi
+    printf '  %-28s %s\n' "$n" "$en"
+  done < <(falta "$@")
+}
+paquetes() { falta "$@" | cut -d'|' -f6 | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ' | sed 's/ $//'; }
+aparte() { # lo que esa distribución no tiene, y de dónde sale
+  local n paquete url
+  while IFS='|' read -r _ _ n _ _ paquete url; do
+    [[ $paquete || ! $url ]] || printf '  %-28s %s\n' "$n" "$url"
+  done < <(falta "$@")
+}
+decir() { # título en español, en inglés, clases…
+  local p s
+  [[ $(falta "${@:3}") ]] || return 0
+  echo
+  di "$1" "$2"
+  lista "${@:3}"
+  p=$(paquetes "${@:3}") s=$(aparte "${@:3}")
+  if [[ $instala && $p ]]; then printf '\n  %s %s\n' "$instala" "$p"; fi
+  if [[ $s ]]; then
+    echo
+    di "No está en los repositorios de ${sistema:-tu distribución}:" "Not in the repositories of ${sistema:-your distribution}:"
+    echo "$s"
+  fi
+}
+# Si el binario arranca, que es lo que cuenta: lo compilaron con una glibc que puede ser más nueva.
+binario() {
+  local b=$raiz/bin/nosbar sale
+  [[ ! -e $raiz/sistema ]] || b=$(< "$raiz/sistema")
+  [[ -e $b ]] || return 0
+  if [[ $(uname -m) != "$(de_paquete arch)" ]]; then
+    di "Este paquete es para $(de_paquete arch), y esta máquina es $(uname -m)." "This package is for $(de_paquete arch), and this machine is $(uname -m)."
+    return 1
+  fi
+  sale=$(LC_ALL=C "$b" help 2>&1 >/dev/null) && return 0
+  if [[ $sale = *GLIBC_* ]]; then
+    di "El binario necesita glibc $(de_paquete glibc), y aquí hay $(getconf GNU_LIBC_VERSION | cut -d' ' -f2)." \
+      "The binary needs glibc $(de_paquete glibc), and here it is $(getconf GNU_LIBC_VERSION | cut -d' ' -f2)."
+    return 1
+  fi
+  # Sin una biblioteca tampoco abre, pero esa ya sale en la lista.
+  [[ $sale = *'cannot open shared object'* ]] || { echo "$sale"; return 1; }
+}
+revisar() { # 0 si se puede seguir
+  local mal=0
+  mapfile -t todo < <(requisitos "$escritorio")
+  binario || mal=4
+  if [[ $version ]] && ! sirve "$escritorio" "$version"; then
+    di "nosbar necesita ${nombre[$escritorio]} $(pide "$escritorio")." "nosbar needs ${nombre[$escritorio]} $(pide "$escritorio")."
+    mal=4
+  fi
+  if [[ $(falta necesario) ]]; then
+    decir "Falta, y es necesario:" "Missing, and required:" necesario
+    ((mal)) || mal=3
+  else
+    di "Lo necesario está." "Everything required is here."
+  fi
+  decir "Opcional:" "Optional:" programa fuente
+  return "$mal"
+}
+
+revisar && como=0 || como=$?
+if [[ $con_sudo && $quiere = instalar && $como != 4 ]]; then
+  clases=(necesario)
+  [[ ! $con_opcionales ]] || clases+=(programa fuente)
+  p=$(paquetes "${clases[@]}")
+  if [[ $p && $instala ]]; then
+    [[ $pide_si ]] || instala=$(instala_con "$distro" sin-preguntar)
+    echo
+    echo "$instala $p"
+    # Son palabras aparte.
+    # shellcheck disable=SC2086
+    $instala $p
+    hash -r
+    version=$(version_de "$escritorio")
+    echo
+    revisar && como=0 || como=$?
+  fi
+fi
+[[ $quiere != revisar && $como = 0 ]] || exit "$como"
+
+# ---------------------------------------------------------------- instalar
+
+export NOSBAR_REVISADO=1
+[[ $escritorio = gnome ]] || pasa=()
+guion=$raiz/$escritorio/instalar.sh
+echo
+"$guion" --ver "${pasa[@]}" "${ajustes[@]}"
+[[ $quiere != ver ]] || exit 0
+echo
+si_no "$(di '¿Lo instalo? [s/N]' 'Install it? [y/N]')" || exit 1
+"$guion" "${pasa[@]}" "${ajustes[@]}"
+# Lo único que pide root: que la pantalla de inicio enseñe la sesión de Hyprland.
+if [[ $escritorio = hyprland && $con_sudo && ! -e /usr/lib/nosbar/hyprland-session ]]; then
+  acceso=$HOME/.local/lib/nosbar/hyprland-nosbar.desktop destino=/usr/share/wayland-sessions/hyprland-nosbar.desktop
+  if ! cmp -s "$acceso" "$destino"; then
+    echo "sudo install -Dm644 $acceso $destino"
+    sudo install -Dm644 "$acceso" "$destino"
+  fi
+fi

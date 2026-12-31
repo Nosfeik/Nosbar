@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer">
+  <path d="M3.6 3.58L14.62 7.56 9.79 9.59 7.7 14.28Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="lock">
+  <path d="M15.375 17.625V15.375A2.25 2.25 0 0 1 19.875 15.375V17.625" stroke-width="1.75" data-play="from move 0 -2.25 in 320"/>
+  <path d="M14.25 18.1H21V20.6H14.25Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+</svg>

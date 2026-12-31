@@ -1,0 +1,5 @@
+This folder is a GNOME Shell extension that only the tests of nosbar use. It is
+distributed under the GNU General Public License, version 2 or, at your option,
+any later version, without any warranty. The full text is in
+gnome/nosbar@nosfeik/LICENSE. The rest of the repository is CC BY-NC 4.0: see
+the LICENSE file at its root.

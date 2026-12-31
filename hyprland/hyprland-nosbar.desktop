@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Hyprland (nosbar)
+Comment=Hyprland with nosbar
+Comment[es]=Hyprland con nosbar
+Exec=/usr/bin/start-hyprland -- -c @entrada@
+TryExec=/usr/bin/start-hyprland
+Type=Application
+DesktopNames=Hyprland
+Keywords=tiling;wayland;compositor;

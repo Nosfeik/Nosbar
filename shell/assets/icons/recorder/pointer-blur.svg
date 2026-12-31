@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer" data-play="from move -4.5 0 in 320">
+  <path d="M10.6 6.24L20.89 10.63 16.38 12.72 14.42 16.89Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="trail">
+  <path d="M3 6.38H6.5" data-play="from draw 0 after 60 in 300"/>
+  <path d="M3 12H9.3" data-play="from draw 0 after 60 in 300"/>
+  <path d="M4.5 16.5H11.5" data-play="from draw 0 after 60 in 300"/>
+  </g>
+</svg>

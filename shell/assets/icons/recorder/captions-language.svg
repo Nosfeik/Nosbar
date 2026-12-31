@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3A9 9 0 1 1 7.7 19.9L3 21 4.1 16.3A9 9 0 0 1 12 3Z"/>
+  <g id="globe">
+  <path d="M3 12H21" stroke-width="1.6"/>
+  <g stroke-width="1.6">
+  <path d="M12 3A4.3 9 0 0 1 12 21A4.3 9 0 0 1 12 3" data-play="from become M12 3A0.2 9 0 0 1 12 21A8.6 9 0 0 1 12 3 in 420"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path fill="#fff" stroke="none" d="M0 0h24v14.4H0z"/></mask>
+<g id="disk"><rect x="3" y="15.375" width="18" height="5.625" rx="1.5"/></g><g id="light"><circle data-play="scale 0 at 16.9 18.19 after 150 in 300" cx="16.9" cy="18.19" r="1.2" fill="currentColor" stroke="none"/></g>
+<g mask="url(#m)"><g id="moon" data-pose="move 0 4.5 in 240"><path stroke-width="2" d="M16.2 7.9A4.5 4.5 0 1 1 10.9 3 4.3 4.3 0 0 0 16.2 7.9z"/></g></g>
+</svg>

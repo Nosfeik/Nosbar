@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer">
+  <path d="M3 3L11.4 6.12 7.72 7.72 6.12 11.4Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="arrow">
+  <path d="M14.62 5.25A6.19 6.19 0 0 1 14.62 17.62H4.2M7.6 14.2L4.2 17.6 7.6 21" data-play="from draw 0 in 400 even"/>
+  </g>
+</svg>

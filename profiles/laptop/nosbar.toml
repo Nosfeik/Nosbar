@@ -1,0 +1,5 @@
+# Defaults de Ajustes (nosbar) para este perfil. La barra los lee junto al
+# i3.conf del perfil (~/.config/i3-local/profile.conf) y encima pone lo que
+# cambies en Ajustes (~/.config/nosbar/settings.toml, solo las diferencias).
+# Lo que no aparece aquí usa los defaults de shell/src/settings.rs.
+version = 1

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<g id="fan" data-play="from turn -270 in 450"><path stroke-width="2" d="M12 9.4C12 6 13.2 3 16.2 3.4c2.4.5 2 3.6-.6 4.8z" transform="rotate(0 12 12)"/>
+<path stroke-width="2" d="M12 9.4C12 6 13.2 3 16.2 3.4c2.4.5 2 3.6-.6 4.8z" transform="rotate(90 12 12)"/>
+<path stroke-width="2" d="M12 9.4C12 6 13.2 3 16.2 3.4c2.4.5 2 3.6-.6 4.8z" transform="rotate(180 12 12)"/>
+<path stroke-width="2" d="M12 9.4C12 6 13.2 3 16.2 3.4c2.4.5 2 3.6-.6 4.8z" transform="rotate(270 12 12)"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></g>
+</svg>

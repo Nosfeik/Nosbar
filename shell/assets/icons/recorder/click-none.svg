@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer" data-play="scale 0.78 at 3 3 in 240">
+  <path d="M3 3L15.39 7.6 9.96 9.96 7.6 15.39Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="cross">
+  <path d="M15.4 15.4L21 21M21 15.4L15.4 21"/>
+  </g>
+</svg>

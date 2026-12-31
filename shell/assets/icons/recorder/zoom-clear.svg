@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <path fill="#fff" stroke="none" d="M0 0h24v24H0z"/>
+  <g stroke="#000" stroke-width="5.24">
+  <circle cx="8.9" cy="13.5" r="5.9" fill="#000"/>
+  <path d="M13.2 17.8L16.4 21"/>
+  </g>
+  </mask>
+  <g id="back">
+  <g mask="url(#m)">
+  <circle cx="14.6" cy="9.4" r="6.4" data-play="from move -5.7 4.1 in 260"/>
+  </g>
+  </g>
+  <g id="lens">
+  <circle cx="8.9" cy="13.5" r="5.9"/>
+  <path d="M13.2 17.8L16.4 21"/>
+  </g>
+  <g id="x">
+  <path d="M7.1 11.7L10.7 15.3" data-play="from draw 0 after 120 in 160 even"/>
+  <path d="M10.7 11.7L7.1 15.3" data-play="from draw 0 after 240 in 160 even"/>
+  </g>
+</svg>

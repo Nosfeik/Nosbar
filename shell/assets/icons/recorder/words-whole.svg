@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 8.62H21" data-play="from draw 0 in 260 even"/>
+  <path d="M6.38 15.38H17.62" data-play="from draw 0 after 160 in 240 even"/>
+</svg>

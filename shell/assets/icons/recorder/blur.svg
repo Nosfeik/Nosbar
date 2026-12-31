@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="drop" data-play="scale 1.1 0.84 > 0.95 1.05 at 12 21 in 420">
+  <path d="M12 3C16 7.6 18.75 11 18.75 14.25A6.75 6.75 0 0 1 5.25 14.25C5.25 11 8 7.6 12 3Z"/>
+  </g>
+  <g id="shine" data-play="scale 1.1 0.84 > 0.95 1.05 at 12 21 in 420">
+  <path d="M8.8 14.4A3.4 3.4 0 0 0 11.7 17.4"/>
+  </g>
+</svg>

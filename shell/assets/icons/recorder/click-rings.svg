@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer" data-play="scale 0.78 at 12 12 in 240">
+  <path d="M12 12L20.4 15.12 16.72 16.72 15.12 20.4Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="ring" data-play="from scale 0.35 at 12 12 after 80 in 340">
+  <path d="M10.49 17.9A6.4 6.4 0 1 1 17.9 10.49"/>
+  </g>
+</svg>

@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# spotifast (app de egui con fastframe-theme) con los colores de la
+# barra, en vivo. Lo llama theme-mono; no hace falta llamarlo a mano.
+#
+#   theme-fastframe dark|light [aylur|midnight]   cada cambio de modo o estilo
+#   theme-fastframe off                           theme-mono restore
+#
+# spotifast sigue solo el tema de Omarchy cuando existen ~/.config/omarchy y
+# ~/.local/state/omarchy/current: con "theme": "system" (el default) usan
+# current/theme/<app>.json y lo vigilan con inotify, sin reiniciar. Aquí no hay
+# Omarchy, así que este script hace de Omarchy (sin tocar sus settings.json):
+#   - escribe la paleta de cada app en current/theme/<app>.json;
+#   - deja ~/.config/omarchy/themed/<app>.json.tpl como enlace a esa paleta. Así la
+#     app no instala su plantilla encima y nunca la ve más nueva que la paleta (si
+#     no, la volvería a generar con omarchy-theme-color, que aquí no existe);
+#   - copia la paleta a ~/.config/<app>/themes/omarchy.json, como el hook de Omarchy:
+#     esa carpeta siempre la vigilan, así que una app abierta antes de que existiera
+#     current/ también empieza a seguirlo.
+# off quita current/ y las copias: las apps vuelven a "seguir el sistema".
+# Si ya hay un Omarchy de verdad (o uno que no hicimos nosotros) no toca nada.
+#
+# Colores: la paleta de theme.rs (aylur oscuro/claro y midnight) con las mezclas de
+# la plantilla de fastframe; midnight usa sus grises. El acento sale de
+# ~/.cache/bar-daemon/firefox.css (lo escribe la barra con el acento de Ajustes);
+# sin ese archivo, el de siempre (gris en aylur, azul en midnight). En claro, rojo,
+# amarillo y azul se oscurecen hacia el texto para que se lean sobre blanco.
+set -euo pipefail
+
+OMARCHY_CONFIG="$HOME/.config/omarchy"
+OMARCHY_STATE="$HOME/.local/state/omarchy"
+CURRENT="$OMARCHY_STATE/current/theme"
+OWNER="$OMARCHY_CONFIG/.theme-mono"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+FIREFOX_CSS="${XDG_CACHE_HOME:-$HOME/.cache}/bar-daemon/firefox.css"
+APPS=(spotifast)
+
+ours() { [ -f "$OWNER" ]; }
+# Un Omarchy de verdad: lo dejamos en paz.
+foreign() { ! ours && { [ -e "$OMARCHY_CONFIG" ] || [ -e "$OMARCHY_STATE" ]; }; }
+
+# mix A B P: P % del camino de A a B, redondeado como Omarchy.
+mix() {
+    local a=$((16#${1#\#})) b=$((16#${2#\#})) out="#" s
+    for s in 16 8 0; do
+        out+=$(printf '%02x' $(( (((a >> s) & 255) * (100 - $3) + ((b >> s) & 255) * $3 + 50) / 100 )))
+    done
+    echo "$out"
+}
+
+# --nf-<name> del modo en firefox.css. En oscuro solo si se escribió para este
+# estilo (al iniciar sesión puede ser el de la sesión anterior); el bloque claro
+# es igual con los dos estilos.
+nf() { # name mode style
+    [ -f "$FIREFOX_CSS" ] || return 0
+    [ "$2" = light ] || [[ $(head -1 "$FIREFOX_CSS") == *"nosbar: $3,"* ]] || return 0
+    awk -v want="--nf-$1:" -v light="$([ "$2" = light ] && echo 1 || echo 0)" '
+        /@media/ { in_light = 1 }
+        $1 == want && in_light == light { sub(/;$/, "", $2); print $2; exit }' "$FIREFOX_CSS" \
+        | grep -xE '#[0-9a-f]{6}' || true
+}
+
+# Escribe solo si cambió, con un temporal y un rename (la app nunca lee medio archivo).
+put() { # path content
+    local dir tmp
+    dir=$(dirname "$1")
+    mkdir -p "$dir"
+    if [ -f "$1" ] && [ ! -L "$1" ] && [ "$(cat "$1")" = "$2" ]; then return 0; fi
+    tmp=$(mktemp "$dir/.theme-mono.XXXXXX")
+    printf '%s\n' "$2" >"$tmp"
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$1"
+}
+
+palette() { # mode style
+    local mode=$1 style=$2
+    local bg fg red yellow blue
+    local panel surface hover active outline secondary dim overlay shadow
+    case "$mode/$style" in
+        dark/midnight)
+            bg=#16181d fg=#edf0f8 red=#da7d9b yellow=#c9ab56 blue=#46aec5
+            panel=#1c1f26 surface=#23272f hover=#2b303b
+            active=$(mix "$hover" "$fg" 8)
+            outline=$(mix "$bg" "#8592ad" 25)
+            secondary=$(mix "#8592ad" "$fg" 50)
+            dim=#8592ad
+            overlay=$panel shadow=#0000008c
+            ;;
+        dark/*)
+            bg=#171717 fg=#eeeeee red=#e67090 yellow=#d8e77b blue=#51a4e7
+            overlay=$(mix "$bg" "$fg" 5) shadow=#0000008c
+            ;;
+        *)
+            bg=#ffffff fg=#1f1f1f
+            red=$(mix "#f66151" "$fg" 30) yellow=$(mix "#f6d32d" "$fg" 55) blue=$(mix "#62a0ea" "$fg" 30)
+            # El gris secundario de la barra en claro (60 %): el 50 % no se lee en blanco.
+            dim=$(mix "$bg" "$fg" 60)
+            overlay=$bg shadow=#00000032
+            ;;
+    esac
+    # Las mezclas de la plantilla base de fastframe (templates/base.json.tpl).
+    : "${panel:=$(mix "$bg" "$fg" 3)}" "${surface:=$(mix "$bg" "$fg" 8)}"
+    : "${hover:=$(mix "$bg" "$fg" 12)}" "${active:=$(mix "$bg" "$fg" 18)}"
+    : "${outline:=$(mix "$bg" "$fg" 20)}" "${secondary:=$(mix "$bg" "$fg" 70)}"
+    : "${dim:=$(mix "$bg" "$fg" 50)}"
+
+    local accent on_accent accent_hover
+    accent=$(nf accent "$mode" "$style")
+    on_accent=$(nf accent-fg "$mode" "$style")
+    if [ -z "$accent" ] || [ -z "$on_accent" ]; then
+        # Default de la barra: el texto como acento; en midnight, su azul.
+        if [ "$style" = midnight ] && [ "$mode" = dark ]; then accent=$blue; else accent=$fg; fi
+        on_accent=$bg
+    fi
+    # El hover se acerca al texto; con el acento gris (que ya es el texto), al fondo.
+    if [ "$accent" = "$fg" ]; then accent_hover=$(mix "$accent" "$bg" 15); else accent_hover=$(mix "$accent" "$fg" 15); fi
+
+    BASE="\"window\": \"$bg\",
+    \"panel\": \"$panel\",
+    \"surface\": \"$surface\",
+    \"surface_hover\": \"$hover\",
+    \"surface_active\": \"$active\",
+    \"outline\": \"$outline\",
+    \"text\": \"$fg\",
+    \"secondary\": \"$secondary\",
+    \"dim\": \"$dim\",
+    \"accent\": \"$accent\",
+    \"accent_hover\": \"$accent_hover\",
+    \"on_accent\": \"$on_accent\",
+    \"danger\": \"$red\",
+    \"warning\": \"$yellow\",
+    \"overlay\": \"$overlay\",
+    \"shadow\": \"$shadow\""
+    # Solo los nombres que cada app acepta: uno desconocido invalida el archivo.
+    # spotifast: tint (su plantilla).
+    SPOTIFAST=",
+    \"tint\": \"${accent}12\""
+    BASE_MODE=$mode
+}
+
+json() { # app
+    local extra=""
+    case "$1" in
+        spotifast) extra=$SPOTIFAST ;;
+    esac
+    printf '{\n  "base": "%s",\n  "colors": {\n    %s%s\n  }\n}' "$BASE_MODE" "$BASE" "$extra"
+}
+
+apply() { # mode style
+    local mode=$1 style=${2:-aylur} app installed=() text link
+    [ "$mode" = dark ] || style=aylur
+    for app in "${APPS[@]}"; do
+        command -v "$app" >/dev/null 2>&1 && installed+=("$app")
+    done
+    [ "${#installed[@]}" -gt 0 ] || return 0
+    foreign && return 0
+    mkdir -p "$OMARCHY_CONFIG/themed" "$CURRENT"
+    [ -f "$OWNER" ] || echo "Emulación de Omarchy de theme-mono (profiles/common/bin/theme-fastframe)." >"$OWNER"
+    palette "$mode" "$style"
+    for app in "${installed[@]}"; do
+        text=$(json "$app")
+        put "$CURRENT/$app.json" "$text"
+        link="$OMARCHY_CONFIG/themed/$app.json.tpl"
+        [ "$(readlink "$link" 2>/dev/null)" = "$CURRENT/$app.json" ] || ln -sfn "$CURRENT/$app.json" "$link"
+        # Solo si la app ya se abrió alguna vez (si no, no hay nada que avisar).
+        [ -d "$CONFIG/$app/themes" ] && put "$CONFIG/$app/themes/omarchy.json" "$text"
+    done
+    return 0
+}
+
+off() {
+    ours || return 0
+    local app copy copies=()
+    for app in "${APPS[@]}"; do
+        copy="$CONFIG/$app/themes/omarchy.json"
+        if [ -f "$CURRENT/$app.json" ] && cmp -s "$copy" "$CURRENT/$app.json"; then copies+=("$copy"); fi
+    done
+    # Primero current/ (deja de "haber Omarchy") y luego las copias: el cambio en
+    # la carpeta de temas hace que una app abierta lo note y vuelva al sistema.
+    rm -rf "$OMARCHY_STATE/current"
+    [ "${#copies[@]}" -eq 0 ] || rm -f "${copies[@]}"
+}
+
+case "${1:-}" in
+    dark | light) apply "$1" "${2:-aylur}" ;;
+    off) off ;;
+    *) echo "usage: theme-fastframe dark|light [aylur|midnight] | off" >&2; exit 2 ;;
+esac

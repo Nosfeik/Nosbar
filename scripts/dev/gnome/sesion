@@ -1,0 +1,82 @@
+#!/bin/bash
+# Un GNOME Shell aislado y sin ventana, con nosbar adentro. No toca la sesión del usuario.
+#   sesion NOMBRE arranca [prefer-dark|prefer-light]
+#   sesion NOMBRE cmd notch launcher       un comando de nosbar
+#   sesion NOMBRE ev 'JS'                  JS dentro del shell; global T (driver@test/extension.js)
+#   sesion NOMBRE foto /ruta.png           captura (ruta nueva cada vez)
+#   sesion NOMBRE corre CMD …              un programa dentro de la sesión
+#   sesion NOMBRE log [n]                  errores del binario y de la extensión
+#   sesion NOMBRE ajuste clave valor       cambia un ajuste de la barra en esa sesión
+#   sesion NOMBRE para                     mata todo lo de esa sesión (debe decir «quedan 0»)
+# Variables: REPO (este), PERFIL=prueba|release, ESCALA=1, MONS="2560x1600@60 1920x1080@60",
+# NUEVO=1: alguien que acaba de llegar, sin ajustes, con un home vacío y la configuración inicial;
+# con SALUDO= (vacío), también la bienvenida de GNOME.
+# X11=1 para XWayland, EXTRA="uuid=/ruta …" más extensiones. FALSOS=1: red, Bluetooth, asusd, perfiles,
+# sonido, batería, clima y paquetes de mentiras, que sí se pueden cambiar (falsos/); lo que reciben queda en run/falsos.log.
+# Con FALSOS=1, EQUIPO=portatil|escritorio: la barra en la máquina de alguien más (falsos/equipos.sh).
+AQUI=$(cd "$(dirname "$0")" && pwd); REPO=${REPO:-$(cd "$AQUI/../../.." && pwd)}
+n=$1; c=$2; [ $# -ge 2 ] || { sed -n 2,16p "$0"; exit 2; }; shift 2
+[[ $n =~ ^[a-z0-9]+$ ]] || { echo "nombre inválido (minúsculas y números)"; exit 2; }
+T=/var/tmp/nosbar-$UID/gnome-sesion/$n; R=$T/run; W=wl-$n
+ev() { DBUS_SESSION_BUS_ADDRESS=$(cat "$T/bus") gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "$1"; }
+entorno() { cat <<X
+export XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache XDG_STATE_HOME=$T/state XDG_DATA_DIRS=$HOME/.local/share:/usr/local/share:/usr/share XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DBUS_SESSION_BUS_ADDRESS=$(cat "$T/bus" 2>/dev/null) XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME PIPEWIRE_REMOTE=$([ -e "$R/sistema" ] && echo "$R/pipewire-0" || echo /run/user/$UID/pipewire-0) GTK_A11Y=none NO_AT_BRIDGE=1 NOSBAR_HEADLESS_TEST=1
+$([ -e "$T/nuevo" ] && echo "export HOME=$T/data/home")
+unset DISPLAY HYPRLAND_INSTANCE_SIGNATURE PULSE_SERVER
+X
+}
+# Todo va con prioridad baja y cuando haya memoria.
+case $c in arranca|corre|cmd) [ -n "$CON_TOPE" ] || CON_TOPE=1 exec "$AQUI/../tope" $([ "$c" = arranca ] && echo 1500 || echo 100) "$0" "$n" "$c" "$@";; esac
+case $c in
+para) python3 -I "$AQUI/mata.py" "$R";;
+arranca)
+  for i in $(seq 240); do v=$(pgrep -cf 'gnome-shell --headless.*--wayland-display wl-'); [ "$v" -lt 6 ] && break; [ "$i" = 1 ] && echo "hay $v sesiones, espero turno"; sleep 1; done
+  python3 -I "$AQUI/mata.py" "$R" >/dev/null
+  E=$T/data/gnome-shell/extensions; mkdir -p "$E" "$T/config/dconf" "$T/config/nosbar" "$T/config/eww" "$T/cache" "$T/state" "$T/viejo"; mkdir -p -m 700 "$R"
+  lista=driver@test,dash-to-dock@micxgx.gmail.com,blur-my-shell@aunetx
+  copia() { [ -e "$E/$1" ] && mv "$E/$1" "$(mktemp -d "$T/viejo/XXXX")/"; cp -r "$2" "$E/$1"; }
+  copia driver@test "$AQUI/driver@test"
+  glib-compile-schemas "$REPO/gnome/nosbar@nosfeik/schemas"
+  for g in "$REPO"/gnome/nosbar@nosfeik/mutter/*.gir; do [ -e "$g" ] && gi-compile-repository "$g" -o "${g%.gir}.typelib"; done
+  for p in nosbar@nosfeik="$REPO/gnome/nosbar@nosfeik" $EXTRA; do copia "${p%%=*}" "${p#*=}"; lista=$lista,${p%%=*}; done
+  # Sin el indexador de archivos: el home es el de verdad y lo leería todo. Aquí sus nombres no arrancan nada.
+  mkdir -p "$T/data/dbus-1/services"
+  for f in /usr/share/dbus-1/services/org.freedesktop.{LocalSearch3,Tracker3}*.service; do [ -e "$f" ] && printf '[D-BUS Service]\nName=%s\nExec=/usr/bin/false\n' "$(basename "$f" .service)" > "$T/data/dbus-1/services/$(basename "$f")"; done
+  rm -f "$T/nuevo"
+  if [ -n "$NUEVO" ]; then
+    rm -rf "${T:?}/config" "$T/cache" "$T/state" "$T/data/home"; mkdir -p "$T"/{config/{dconf,nosbar,eww},cache,state,data/home}; : > "$T/nuevo"
+    # Las letras y los íconos de esta máquina, nada más para leerlos.
+    for d in fonts icons; do [ -e "$HOME/.local/share/$d" ] && ln -sfn "$HOME/.local/share/$d" "$T/data/$d"; done
+  else
+    cp ~/.config/dconf/user "$T/config/dconf/user"
+    # En otra máquina (EQUIPO) la barra es de alguien más: sin ajustes.
+    case ${EQUIPO:-suyo} in suyo) cp ~/.config/nosbar/settings.toml "$T/config/nosbar/" 2>/dev/null;; *) rm -f "$T/config/nosbar/settings.toml";; esac
+  fi
+  [ -e "$T/config/eww/assets" ] || cp -r "$REPO/eww/assets" "$T/config/eww/"
+  echo "$REPO/shell/target/${PERFIL:-prueba}/nosbar" > "$T/bin"
+  rm -f "$R/sistema"
+  if [ -n "$FALSOS" ]; then
+    mv "$T/bin" "$T/bin-real"; echo "$AQUI/falsos/nosbar.sh" > "$T/bin"; : > "$T/bus"
+    (eval "$(entorno)"; "$AQUI/falsos/arranca.sh") || exit 1
+  fi
+  : > "$T/bus"; eval "$(entorno)"; unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS GNOME_SETUP_DISPLAY
+  NOSBAR_BIN=$(cat "$T/bin"); export NOSBAR_BIN NOSBAR_ASSETS=$T/config/eww/assets
+  export LISTA="['${lista//,/\',\'}']" ESQUEMA=${1:-prefer-dark} T W; NX=--no-x11; [ -n "$X11" ] && NX=; export NX
+  M=; for m in ${MONS:-2560x1600@60}; do M="$M --virtual-monitor $m"; done; export M
+  setsid dbus-run-session -- bash -c 'echo "$DBUS_SESSION_BUS_ADDRESS" > $T/bus
+    gsettings set org.gnome.shell enabled-extensions "$LISTA"; gsettings set org.gnome.desktop.interface color-scheme $ESQUEMA
+    gsettings set org.gnome.shell welcome-dialog-last-shown-version "${SALUDO-99}"; for k in "popup blur false" "appfolder blur false" "overview override-overview-component-style false"; do gsettings set org.gnome.shell.extensions.blur-my-shell.$k; done; for k in "autohide true" "intellihide false" "pressure-threshold 30" "dock-fixed ${FIJO:-false}"; do gsettings set org.gnome.shell.extensions.dash-to-dock $k; done
+    exec gnome-shell --headless $NX $M --wayland-display $W' > "$T/shell.log" 2>&1 < /dev/null &
+  for i in $(seq 150); do ev '!Main.layoutManager._startingUp && typeof T==="object"' 2>/dev/null | grep -q "true, 'true'" && break; sleep .1; done
+  if [ "${ESCALA:-1}" != 1 ] && [ -z "$MONS" ]; then eval "$(entorno)"; gdctl set --logical-monitor --primary --scale "$ESCALA" --monitor Meta-0 >/dev/null 2>&1; fi
+  ev 'T.move(900,700); 1' >/dev/null; sleep .8; ev 'Main.overview.hide(); 1' >/dev/null; sleep .6
+  echo "lista $n: $(ev 'Main.extensionManager.getUuids().filter(u=>Main.extensionManager.lookup(u).state===1).join(" ")')";;
+ev) ev "$1";;
+foto) : > "$1"; ev "T.shot('$1'); 1" >/dev/null; for i in $(seq 40); do [ -s "$1" ] && break; sleep .1; done; sleep .25;;
+corre) eval "$(entorno)"; exec "$@";;
+cmd) eval "$(entorno)"; exec "$(cat "$T/bin")" "$@";;
+ajuste) eval "$(entorno)"; exec "$(cat "$T/bin")" settings set "$@";;
+log) grep -aE "nosbar|JS ERROR|nosfeik|driver:" "$T/shell.log" | tail -"${1:-40}";;
+env) entorno;;
+*) echo "no entiendo: $c"; exit 2;;
+esac

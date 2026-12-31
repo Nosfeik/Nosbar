@@ -1,0 +1,14 @@
+#!/bin/bash
+# El guion del modo mosaico en una sesión de pruebas que ya esté corriendo.
+#   mosaico SESION [CARPETA_DE_FOTOS] [solo los pasos con esto en el nombre] [semilla]
+# Con X11=1 las ventanas son de X11 (la sesión también tiene que haber arrancado así).
+AQUI=$(cd "$(dirname "$0")" && pwd); g=${GUION:-mosaico}; n=$1; fotos=${2:-/var/tmp/nosbar-$UID/gnome-sesion/$1/fotos}
+[ -n "$n" ] || { sed -n 2,4p "$0"; exit 2; }
+pgrep -f "gnome-sesion/$n/guion.*ventanas.js" > /dev/null && { echo "ya hay un guion corriendo en $n"; exit 2; }
+sale=$fotos/$g.txt; mkdir -p "$fotos"; rm -f "$sale"
+# Una copia con otro nombre: la shell no vuelve a leer un módulo que ya cargó.
+c=$(mktemp -d "/var/tmp/nosbar-$UID/gnome-sesion/$n/guion.XXXX"); cp "$AQUI/$g.js" "$AQUI/ventanas.js" "$c/"
+"$AQUI/sesion" "$n" ev "import('file://$c/$g.js').then(m => m.corre({wayland: 'wl-$n', x11: ${X11:-0}, fotos: '$fotos', solo: '$3', semilla: ${4:-1}}))
+  .then(r => T.GLib.file_set_contents('$sale', r), e => T.GLib.file_set_contents('$sale', 'errores: ' + e + e.stack)); 1" > /dev/null
+for _ in $(seq 1800); do [ -s "$sale" ] && break; sleep .2; done
+cat "$sale"; echo; grep -q ', 0 errores' "$sale"

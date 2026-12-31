@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+  <path fill="#fff" stroke="none" d="M0 0h24v24H0z"/>
+  <g stroke="#000" stroke-width="3">
+  <path d="M18.9 1.9Q19.44 4.56 22.1 5.1Q19.44 5.64 18.9 8.3Q18.36 5.64 15.7 5.1Q18.36 4.56 18.9 1.9Z" fill="#000" stroke="#000" data-play="scale 0.3 > 1.15 at 18.9 5.1 in 420"/>
+  </g>
+  </mask>
+  <g mask="url(#m)">
+  <circle cx="10.88" cy="10.88" r="7.88"/>
+  <path d="M16.6 16.6L21 21"/>
+  </g>
+  <g id="spark" data-play="scale 0.3 > 1.15 at 18.9 5.1 in 420">
+  <path d="M18.9 1.9Q19.44 4.56 22.1 5.1Q19.44 5.64 18.9 8.3Q18.36 5.64 15.7 5.1Q18.36 4.56 18.9 1.9Z" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

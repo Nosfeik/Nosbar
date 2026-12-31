@@ -1,0 +1,135 @@
+#!/bin/bash
+# Hace como que instala, para ver y probar la ventana: dice lo mismo que los guiones de verdad y no
+# toca nada. Lo corre el instalador con --simular.
+#   simulacro revisar|instalar|desinstalar [--sin-atajos] [--ajuste=…]
+# SIMULA: instalado, falta (algo necesario), entrada (falta la de la pantalla de inicio, en Hyprland) y
+# fallar=PASO, separados por espacios. ESCRITORIO: cuál.
+# shellcheck disable=SC2016
+que=$1; shift
+con() { [[ " $SIMULA " == *" $1 "* ]]; }
+paso() { printf '\036%s\n' "$*"; }
+falla() {
+  [[ " $SIMULA " != *" fallar=$1 "* ]] || { printf '%s\n' "${@:2}"; exit 1; }
+}
+
+if [[ $que = revisar ]]; then
+  if con instalado; then echo 'instalado|si'; else echo 'instalado|no'; fi
+  echo 'idioma|'
+  echo "acento|${SIMULA_ACENTO:-blue}|"
+  sleep .3
+  hay=si; ! con falta || hay=no
+  if [[ $ESCRITORIO = hyprland ]]; then
+    cat <<X
+version|si|Hyprland 0.57
+necesario|si|Hyprland
+necesario|si|start-hyprland
+necesario|si|gjs
+necesario|si|gsettings
+necesario|$hay|cargo
+programa|si|xdg-desktop-portal-hyprland|compartir la pantalla|screen sharing
+programa|si|xdg-desktop-portal-gtk|abrir y guardar archivos|open and save dialogs
+programa|si|hyprpolkitagent|permisos de administrador|admin prompts
+programa|si|hyprlock|bloqueo de respaldo|spare lock screen
+X
+  else
+    cat <<X
+version|si|GNOME 51
+necesario|si|gjs
+necesario|si|glib-compile-schemas
+necesario|si|gi-compile-repository
+necesario|si|gsettings
+necesario|$hay|cargo
+atajo|<Super>v
+atajo|<Super>a
+atajo|<Super>n
+atajo|<Super>period
+atajo|<Super>Tab
+atajo|<Shift><Super>s
+X
+  fi
+  cat <<X
+programa|si|nmcli|Wi-Fi y VPN|Wi-Fi and VPN
+programa|si|iw|señal del Wi-Fi|Wi-Fi signal
+programa|si|pactl|sonido por aplicación|sound per app
+programa|si|curl|clima y portadas|weather and covers
+programa|si|xdg-open|abrir archivos y enlaces|opening files and links
+programa|si|kitty|aplicaciones de terminal|terminal apps
+programa|si|pw-play|sonido del temporizador|timer sound
+programa|si|gpu-screen-recorder|grabar la pantalla|screen recording
+programa|si|ffmpeg|miniatura de una grabación|recording thumbnail
+programa|no|tesseract|leer texto de una captura|text from a screenshot
+programa|si|nvidia-smi|métricas de la NVIDIA|NVIDIA metrics
+fuente|si|Roboto Condensed|la barra de arriba|the top bar
+fuente|si|Phosphor-Bold|los íconos|icons
+fuente|si|Ubuntu Nerd Font|la barra lateral|the side bar
+fuente|si|Mononoki Nerd Font|la barra lateral|the side bar
+fuente|no|Lexend|el estilo Píldora|the Píldora style
+fuente|si|Phosphor|los íconos del estilo Píldora|icons of the Píldora style
+fuente|si|Noto Color Emoji|los emojis|emojis
+ajuste|notch.bar_position|top
+ajuste|notch.accent|system
+X
+  exit
+fi
+
+if [[ $que = desinstalar ]]; then
+  pasos='apagar atajos archivos ventanas'
+  [[ $ESCRITORIO != hyprland ]] || pasos='apagar archivos ventanas'
+  paso "pasos|$pasos"
+  for p in $pasos; do
+    paso "paso|$p"; sleep .5
+    falla "$p" "$p: no se pudo" 'No terminó. Vuelve a correrlo.'
+    echo "$p"
+  done
+  paso 'fin|listo'
+  echo 'Listo, todo quedó como antes.'
+  exit
+fi
+
+pasos='compilar extension barra aplicaciones ventanas' atajos=' atajos' ajustes=
+for a in "$@"; do
+  case $a in
+    --sin-atajos) atajos= ;;
+    --sin-compilar) pasos=${pasos#compilar } ;;
+    --ajuste=*) ajustes=' ajustes' ;;
+  esac
+done
+pasos+="$ajustes prender$atajos"
+if [[ $ESCRITORIO = hyprland ]]; then
+  [[ $pasos = compilar* ]] && pasos='compilar barra' || pasos=barra
+  pasos+=" aplicaciones$ajustes sesion"
+fi
+paso "pasos|$pasos"
+# Como sale de cargo: los avisos con salto de línea y la cuenta, que se reescribe, con regreso.
+crates=(libc serde_core autocfg proc-macro2 memchr smallvec quote syn zerocopy bytemuck futures-core zvariant zbus x11rb-protocol
+  rustix wayland-sys wayland-client wayland-protocols fontdb rustybuzz swash cosmic-text tiny-skia-path tiny-skia png image
+  usvg resvg chrono serde_json xkbcommon freedesktop-icons)
+todas=246
+for p in $pasos; do
+  paso "paso|$p"
+  if [[ $p = compilar ]]; then
+    for ((i = 0; i < todas - 2; i += 4)); do
+      c=${crates[$((i * ${#crates[@]} / todas))]}
+      [[ $((i % 8)) != 0 ]] || printf '   Compiling %s v1.%d.0\n' "$c" $((i % 7))
+      printf '    Building [%*s] %d/%d: %s, %s\r' 20 '' "$i" "$todas" "$c" "${crates[$((i * ${#crates[@]} / todas + 1))]:-resvg}" | sed 's/\[ */[=====>              /'
+      sleep .07
+      [[ $i -lt 120 ]] || falla compilar 'error: failed to run custom build command for `xkbcommon v0.9.0`' '' 'Caused by:' \
+        '  process did not exit successfully: `target/release/build/xkbcommon-3f1c/build-script-build` (exit status: 101)' \
+        '  --- stderr' '  Package xkbcommon was not found in the pkg-config search path.' \
+        "  Perhaps you should add the directory containing \`xkbcommon.pc'" '  to the PKG_CONFIG_PATH environment variable' \
+        'warning: build failed, waiting for other jobs to finish...'
+    done
+    printf '   Compiling nosbar v0.1.0\n'
+    for n in 1 2 3 4 5 6 7; do
+      printf '    Building [===================> ] %d/%d: nosbar%s\r' $((todas - 2 + n / 4)) "$todas" "$([[ $n -lt 4 ]] || echo '(bin)')"
+      sleep 1
+    done
+    echo '    Finished `release` profile [optimized] target(s) in 14.2s'
+    continue
+  fi
+  sleep .22
+  falla "$p" "$p: no se pudo escribir: Permiso denegado" 'No terminó. '"$ESCRITORIO"'/desinstalar.sh deja todo como estaba.'
+  echo "$p: listo"
+done
+if [[ $ESCRITORIO = hyprland ]] && con entrada; then paso 'fin|entrada'; else paso 'fin|sesion'; fi
+echo 'Listo. Cierra sesión y vuelve a entrar para que cargue.'

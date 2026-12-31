@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="chip">
+  <rect x="5.25" y="5.25" width="13.5" height="13.5" rx="1.5"/>
+  <path d="M8.62 2.9V5M15.38 2.9V5M8.62 19V21.1M15.38 19V21.1M2.9 8.62H5M2.9 15.38H5M19 8.62H21.1M19 15.38H21.1"/>
+  </g>
+  <g id="bars">
+  <path d="M8.62 10.76V13.24" data-play="become M8.62 9V15 after 0 in 320"/>
+  <path d="M12 8.54V15.46" data-play="become M12 11.2V12.8 after 50 in 320"/>
+  <path d="M15.38 10.31V13.69" data-play="become M15.38 8.6V15.4 after 100 in 320"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="frame">
+  <rect x="3" y="4.12" width="10.12" height="15.75" rx="1.5"/>
+  </g>
+  <g id="arrow" data-play="move -1.5 0 > 1.5 0 in 320">
+  <path d="M17.42 8.06L21 12 17.42 15.94"/>
+  </g>
+</svg>

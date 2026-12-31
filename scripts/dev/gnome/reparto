@@ -1,0 +1,5 @@
+#!/bin/bash
+# El guion de los espacios por monitor (1 a 5 y 6 a 10) en una sesión de pruebas con dos monitores:
+#   MONS="2560x1600@240 1920x1080@60" sesion NOMBRE arranca; reparto NOMBRE [CARPETA_DE_FOTOS] [solo los pasos con esto en el nombre]
+[ $# -ge 1 ] || { sed -n 2,3p "$0"; exit 2; }
+GUION=reparto exec "$(dirname "$0")/mosaico" "$@"

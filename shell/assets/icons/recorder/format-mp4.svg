@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="m">
+  <path d="M3 17.62V6.38L5.25 10.9 7.5 6.38V17.62" data-play="from draw 0.25 after 0 in 260 even"/>
+  </g>
+  <g id="p">
+  <path d="M10.88 17.62V6.38H12A2.25 2.81 0 0 1 12 12H10.88" data-play="from draw 0.25 after 60 in 260 even"/>
+  </g>
+  <g id="four">
+  <path d="M19.88 17.62V6.38L17.25 14.25H21" data-play="from draw 0.25 after 120 in 260 even"/>
+  </g>
+</svg>

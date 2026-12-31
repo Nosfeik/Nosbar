@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="person">
+  <circle cx="12" cy="9.6" r="2.21" fill="currentColor" stroke="none"/>
+  <path d="M7.8 16.95A4.2 4.09 0 0 1 16.2 16.95Z" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="room" data-play="from scale 0.72 at 12 12 in 380">
+  <circle cx="4.125" cy="4.125" r="1.2" fill="currentColor" stroke="none"/>
+  <circle cx="9.375" cy="3.6" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="14.625" cy="3.6" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="19.875" cy="4.125" r="1.2" fill="currentColor" stroke="none"/>
+  <circle cx="3.6" cy="9.375" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="20.4" cy="9.375" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="3.6" cy="14.625" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="20.4" cy="14.625" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="4.125" cy="19.875" r="1.2" fill="currentColor" stroke="none"/>
+  <circle cx="9.375" cy="20.4" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="14.625" cy="20.4" r="1.5" fill="currentColor" stroke="none"/>
+  <circle cx="19.875" cy="19.875" r="1.2" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

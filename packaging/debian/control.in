@@ -1,0 +1,13 @@
+Package: nosbar
+Version: @version@-1
+Architecture: amd64
+Maintainer: nobody <nobody@localhost>
+Section: x11
+Priority: optional
+Homepage: https://github.com/Nosfeik/Nosbar
+Depends: libc6 (>= @glibc@), @debian_depende@
+Suggests: @debian_sugiere@
+Description: A bar, its notch and its popups for GNOME Shell 51 and Hyprland
+ One binary with the bar, its menus, the notifications, the screenshot and
+ video editors and the services they use. Each user turns it on with
+ nosbar-setup.

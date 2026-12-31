@@ -1,0 +1,50 @@
+#!/bin/bash
+# Qué espacio actual le llega a la barra en cada cambio: con teclas una sola vez, y con el gesto de
+# tres dedos nada más los que se ven. Si le llega uno de paso, la píldora va y viene.
+#   espacios SESION      en una sesión de prueba ya abierta, sin ventanas
+AQUI=$(cd "$(dirname "$0")" && pwd); [ $# = 1 ] || { sed -n 2,4p "$0"; exit 2; }
+S=$AQUI/sesion; n=$1; malas=0
+ev() { "$S" "$n" ev "$1" | sed -E "s/^\(true, ['\"]*//; s/['\"]*\)$//"; }
+revisa() { if [ "$2" = "$3" ]; then echo "bien  $1: $2"; else echo "MAL   $1: llegó $2, debía $3"; malas=$((malas + 1)); fi; }
+[ "$(ev 'global.display.list_all_windows().filter(w => !w.skip_taskbar).length')" = 0 ] || { echo "hay ventanas abiertas: las paradas del gesto serían otras"; exit 2; }
+ev '(() => {
+  const p = Main.extensionManager.lookup("nosbar@nosfeik").stateObj.puente, manda = p.publicar;
+  globalThis.vistos = [];
+  p.publicar = function (tema, d) {
+    if (tema === "espacios" && globalThis.vistos.at(-1) !== d.activo) globalThis.vistos.push(d.activo);
+    return manda.call(this, tema, d);
+  };
+  globalThis.ir = i => Main.wm.actionMoveWorkspace(global.workspace_manager.get_workspace_by_index(i - 1));
+  // El gesto, sin dedos: lo que el SwipeTracker de GNOME le dice al control. Va a la parada `a`.
+  globalThis.gesto = a => {
+    const c = Main.wm._workspaceAnimation;
+    c._switchWorkspaceBegin({confirmSwipe: (_d, puntos, avance) => {
+      const pasos = 12; let i = 0;
+      GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
+        i++;
+        c._switchWorkspaceUpdate(null, avance + (puntos[a] - avance) * 0.7 * i / pasos);
+        if (i < pasos) return true;
+        c._switchWorkspaceEnd(null, 200, puntos[a]);
+        return false;
+      });
+    }}, Main.layoutManager.primaryIndex);
+  };
+  return 1;
+})()' >/dev/null
+prueba() { # nombre desde acción debe
+  ev "ir($2); 1" >/dev/null; sleep .6
+  ev "globalThis.vistos = [$2]; $3; 1" >/dev/null; sleep "${5:-.6}"
+  revisa "$1" "$(ev 'vistos.join(" ")')" "$4"
+}
+prueba "tecla 1 a 2" 1 'ir(2)' "1 2"
+prueba "tecla 2 a 4" 2 'ir(4)' "2 4"
+prueba "tecla 10 a 1" 10 'ir(1)' "10 1"
+prueba "dos seguidas" 1 'ir(3); GLib.timeout_add(0, 120, () => { ir(6); return false; })' "1 3 6" .9
+# Sin ventanas el gesto solo tiene la parada de donde está; con dos, la otra es la ocupada.
+"$S" "$n" corre kitty --class espacios sh -c 'sleep 60' >/dev/null 2>&1 &
+sleep 2.5
+ev 'global.display.list_all_windows().find(w => w.get_wm_class() === "espacios")?.change_workspace_by_index(0, false); 1' >/dev/null; sleep .4
+prueba "gesto 4 a 1" 4 'gesto(0)' "4 1" .9
+prueba "gesto que se regresa" 4 'gesto(1)' "4" .9
+prueba "tecla después del gesto" 1 'ir(3)' "1 3"
+[ $malas = 0 ] && echo "0 mal" || { echo "$malas mal"; exit 1; }

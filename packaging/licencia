@@ -1,0 +1,19 @@
+#!/bin/sh
+# La licencia de nosbar, si LICENSE y shell/Cargo.toml dicen la misma; si no, sale con error. La de la
+# extensión de GNOME es otra y va en su carpeta (gnome/nosbar@nosfeik/LICENSE).
+repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+dice=$(sed -n '/^\[package\]/,/^\[/s/^license *= *"\(.*\)"/\1/p' "$repo/shell/Cargo.toml")
+case $(sed '/[^[:space:]]/!d;q' "$repo/LICENSE") in
+  *"Attribution-NonCommercial 4.0"*) es=CC-BY-NC-4.0 ;;
+  *"MIT License"*) es=MIT ;;
+  *"Apache License"*) es=Apache-2.0 ;;
+  *"GNU AFFERO GENERAL PUBLIC LICENSE"*) es=AGPL-3.0 ;;
+  *"GNU GENERAL PUBLIC LICENSE"*) if grep -q 'Version 2,' "$repo/LICENSE"; then es=GPL-2.0; else es=GPL-3.0; fi ;;
+  *) es= ;;
+esac
+# El texto de la GPL es el mismo con "o cualquiera más nueva" que sin eso.
+case $dice in
+  "$es" | "$es-only" | "$es-or-later") [ -n "$es" ] && echo "$dice" && exit ;;
+esac
+echo "LICENSE dice ${es:-otra cosa} y shell/Cargo.toml dice ${dice:-nada}" >&2
+exit 1

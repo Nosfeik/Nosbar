@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  # Con una versión de antes es una actualización.
+  if [ -n "$2" ]; then /usr/share/nosbar/aviso actualizar; else /usr/share/nosbar/aviso poner; fi
+fi

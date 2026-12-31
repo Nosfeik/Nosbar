@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="ruler">
+  <path d="M3 4.12H21M3 4.12V8.62M7.5 4.12V8.62M12 4.12V8.62M16.5 4.12V8.62M21 4.12V8.62" data-play="become M5.25 4.12H18.75M5.25 4.12V8.62M8.62 4.12V8.62M12 4.12V8.62M15.38 4.12V8.62M18.75 4.12V8.62 in 380"/>
+  </g>
+  <g id="minus">
+  <path d="M6.38 15.38H17.62"/>
+  </g>
+</svg>

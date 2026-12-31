@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 3v18h18"/>
+<path d="M6.7 16.8C13.6 16.8 13.2 8.4 20.6 8.4" data-play="from become M6.7 16.8C13.6 16.8 13.2 14.6 20.6 14.6 after 60 in 340"/><circle cx="10.99" cy="15.29" r="2.1" fill="currentColor" stroke="none" data-play="from move 0 1.11 after 60 in 340"/><circle cx="16.41" cy="9.62" r="2.1" fill="currentColor" stroke="none" data-play="from move 0 5.3 after 60 in 340"/>
+<path d="M10 3 7.2 5.8 10 8.6M7.5 5.8h4.7" data-play="move 2.25 0 in 400"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="tray">
+  <path d="M3 14.25V18.38A1.5 1.5 0 0 0 4.5 19.88H19.5A1.5 1.5 0 0 0 21 18.38V14.25"/>
+  </g>
+  <g id="done">
+  <path d="M7.5 9.38L11.25 13.12L17.25 5.62" data-play="from draw 0.2 in 300"/>
+  </g>
+</svg>

@@ -1,0 +1,49 @@
+/* Title bars of the window's color, with the three buttons in one capsule 9 px from the corner. */
+window {
+  --headerbar-bg-color: var(--window-bg-color);
+  --headerbar-backdrop-color: var(--window-bg-color);
+  --headerbar-shade-color: transparent;
+  --headerbar-darker-shade-color: transparent;
+}
+
+windowcontrols.end:not(.empty) {
+  border-spacing: 0;
+  /* The header leaves 6 and 7 px of its own. */
+  margin: 3px 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+/* The bar GTK gives to a window without one: 3 and 4 px. */
+headerbar.default-decoration windowcontrols.end:not(.empty) { margin: 6px 5px; }
+
+windowcontrols.end > button,
+headerbar.default-decoration windowcontrols.end > button {
+  min-width: 28px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+}
+
+windowcontrols.end > button > image,
+headerbar.default-decoration windowcontrols.end > button > image {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+windowcontrols.end > button:hover { background-color: color-mix(in srgb, currentColor 13%, transparent); }
+windowcontrols.end > button:active { background-color: color-mix(in srgb, currentColor 22%, transparent); }
+windowcontrols.end > button:hover > image { background: none; opacity: 1; }
+
+headerbar .title {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+headerbar:backdrop .title { opacity: 0.95; }

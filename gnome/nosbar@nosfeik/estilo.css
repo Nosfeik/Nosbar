@@ -1,0 +1,324 @@
+/* Lo que dibuja GNOME, con los colores del notch. estilo.js cambia @nombre@ por lo que manda
+   kit::tell_gnome y lo carga encima del tema de la shell. */
+
+/* ---- dock (dock.js le pinta la figura). La clase va dos veces para que le gane a lo que Dash to
+   Dock trae aparte para el que ocupa toda la orilla (`.extended`). */
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock { margin-top: 10px; }
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock { margin-right: 10px; }
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock { margin-left: 10px; }
+/* El lugar de las uniones, en el contenedor: así también lo respeta cuando no caben todas las
+   apps. El fondo ya lo mide con todo y margen; fijo mide lo mismo que suelto. */
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-background,
+#dashtodockContainer.bottom.fixed #dash.nosbar-dock.nosbar-dock .dash-background,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-background,
+#dashtodockContainer.left.fixed #dash.nosbar-dock.nosbar-dock .dash-background,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-background,
+#dashtodockContainer.right.fixed #dash.nosbar-dock.nosbar-dock .dash-background { margin: 0; }
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock #dashtodockDashContainer { margin: 0 26px; }
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock #dashtodockDashContainer,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock #dashtodockDashContainer { margin: 26px 0; }
+/* De orilla a orilla le fija el largo a este contenedor: con margen se saldría. Las puntas y lo
+   grueso quedan como en el corto. */
+#dashtodockContainer.bottom.extended #dash.nosbar-dock.nosbar-dock #dashtodockDashContainer { margin: 0; padding: 0 28px 0 36px; }
+#dashtodockContainer.left.extended #dash.nosbar-dock.nosbar-dock #dashtodockDashContainer,
+#dashtodockContainer.right.extended #dash.nosbar-dock.nosbar-dock #dashtodockDashContainer { margin: 0; padding: 36px 0 28px 0; }
+#dashtodockContainer.bottom.extended #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile,
+#dashtodockContainer.bottom.extended #dash.nosbar-dock.nosbar-dock .dash-item-container .show-apps { padding-bottom: 14px; }
+#dashtodockContainer.left.extended #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile,
+#dashtodockContainer.left.extended #dash.nosbar-dock.nosbar-dock .dash-item-container .show-apps { padding-left: 14px; }
+#dashtodockContainer.right.extended #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile,
+#dashtodockContainer.right.extended #dash.nosbar-dock.nosbar-dock .dash-item-container .show-apps { padding-right: 14px; }
+#dashtodockContainer.bottom.fixed #dash.nosbar-dock.nosbar-dock .dash-item-container .app-well-app,
+#dashtodockContainer.bottom.fixed #dash.nosbar-dock.nosbar-dock .dash-item-container .show-apps { padding-top: 10px; }
+#dashtodockContainer.left.fixed #dash.nosbar-dock.nosbar-dock .dash-item-container .app-well-app,
+#dashtodockContainer.left.fixed #dash.nosbar-dock.nosbar-dock .dash-item-container .show-apps { padding-right: 10px; }
+#dashtodockContainer.right.fixed #dash.nosbar-dock.nosbar-dock .dash-item-container .app-well-app,
+#dashtodockContainer.right.fixed #dash.nosbar-dock.nosbar-dock .dash-item-container .show-apps { padding-left: 10px; }
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-separator,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-separator,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-separator { background-color: @linea@; }
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .show-apps .overview-icon,
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .overview-tile .overview-icon,
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile.focused .overview-icon {
+  color: @texto@;
+  background-color: transparent;
+  box-shadow: none;
+}
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .show-apps:hover .overview-icon,
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .show-apps:focus .overview-icon,
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:focus .overview-icon { background-color: @tarjeta@; }
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .show-apps:active .overview-icon,
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .show-apps:checked .overview-icon,
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:active .overview-icon,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:active .overview-icon,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:active .overview-icon,
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:checked .overview-icon,
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:checked .overview-icon,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-item-container .overview-tile:checked .overview-icon { background-color: @boton@; }
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .app-grid-running-dot { background-color: @apagado@; }
+#dashtodockContainer #dash.nosbar-dock.nosbar-dock .focused .app-grid-running-dot { background-color: @acento@; }
+#dashtodockContainer.bottom #dash.nosbar-dock.nosbar-dock .dash-item-container.nosbar-fijar-lugar:first-child { padding: 0; margin: 0 6px 0 8px; }
+#dashtodockContainer.left #dash.nosbar-dock.nosbar-dock .dash-item-container.nosbar-fijar-lugar:first-child,
+#dashtodockContainer.right #dash.nosbar-dock.nosbar-dock .dash-item-container.nosbar-fijar-lugar:first-child { padding: 0; margin: 8px 0 6px 0; }
+.nosbar-fijar {
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  color: @texto@;
+  font-family: "Phosphor-Bold";
+  font-size: 16px;
+}
+.nosbar-fijar:hover, .nosbar-fijar:focus { background-color: @tarjeta@; }
+.nosbar-fijar:active { background-color: @boton@; }
+.nosbar-fijar:checked { color: @sobre_acento@; background-color: @acento@; }
+.dash-label {
+  color: @texto@;
+  background-color: @fondo@;
+  border: 1px solid @linea@;
+  border-radius: 11px;
+  padding: 6px 10px;
+  font-family: "Roboto Condensed";
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* ---- menús */
+.popup-menu { color: @texto@; }
+.popup-menu-content, .candidate-popup-content {
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  border-radius: 24px;
+  padding: 6px;
+  box-shadow: 0 1px 9px 0 rgba(16, 20, 32, @sombra@);
+}
+.popup-menu-item {
+  color: @texto@;
+  border-radius: 16px;
+  font-family: "Roboto Condensed";
+  font-weight: bold;
+}
+.popup-menu-item:hover, .popup-menu-item:focus, .popup-menu-item:selected {
+  color: @texto@;
+  background-color: @tarjeta@;
+}
+.popup-menu-item:active, .popup-menu-item:checked {
+  color: @texto@;
+  background-color: @boton@;
+}
+.popup-menu-item:insensitive { color: @texto3@; }
+.popup-separator-menu-item, .popup-separator-menu-item:insensitive { color: @texto2@; }
+.popup-sub-menu { background-color: @tarjeta@; border-radius: 16px; }
+.popup-separator-menu-item .popup-separator-menu-item-separator { background-color: @linea@; }
+
+/* ---- diálogos */
+.modal-dialog {
+  color: @texto@;
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  border-radius: 28px;
+  box-shadow: 0 1px 9px 0 rgba(16, 20, 32, @sombra@);
+  font-family: "Roboto Condensed";
+}
+.message-dialog-content .message-dialog-title { font-weight: bold; }
+.modal-dialog .dialog-list-item-description, .run-dialog .run-dialog-description { color: @texto2@; }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button {
+  color: @texto@;
+  background-color: @boton@;
+  border-radius: 16px;
+}
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:hover,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus:hover,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active { color: @texto@; background-color: @boton_encima@; }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus {
+  color: @texto@;
+  background-color: @boton@;
+  box-shadow: inset 0 0 0 2px @acento@ !important;
+}
+/* La que acepta: la última, si ya se puede. */
+.prompt-dialog .modal-dialog-button-box .modal-dialog-button:last-child {
+  color: @sobre_acento@;
+  background-color: @acento@;
+}
+.close-dialog .modal-dialog-button-box .modal-dialog-button:first-child { color: @rojo@; }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
+  color: @texto3@;
+  background-color: @tarjeta@;
+}
+.modal-dialog StEntry {
+  color: @texto@;
+  background-color: @tarjeta@;
+  border: none;
+  border-radius: 16px;
+  padding: 10px 14px;
+  selection-background-color: @acento@;
+  selected-color: @sobre_acento@;
+}
+.modal-dialog StEntry:focus { box-shadow: inset 0 0 0 2px @acento@ !important; }
+.modal-dialog StEntry StLabel.hint-text { color: @texto2@; }
+.prompt-dialog .prompt-dialog-error-label, .prompt-dialog .prompt-dialog-info-label,
+.end-session-dialog .end-session-dialog-battery-warning, .end-session-dialog .dialog-list-title {
+  color: @texto@;
+  background-color: @tarjeta@;
+  border-radius: 16px;
+  font-size: 1em;
+}
+.prompt-dialog .prompt-dialog-error-label, .modal-dialog .caps-lock-warning-label { color: @rojo@; }
+
+/* ---- Alt+Tab, distribución del teclado y OSD */
+.switcher-list, .osd-window, .resize-popup {
+  color: @texto@;
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  border-radius: 28px;
+  box-shadow: 0 1px 9px 0 rgba(16, 20, 32, @sombra@);
+  font-family: "Roboto Condensed";
+  font-weight: bold;
+}
+.switcher-list .item-box, .switcher-list .item-box:hover { color: @texto2@; background-color: transparent; }
+.switcher-list .item-box:selected, .switcher-list .item-box:selected:hover, .switcher-list .item-box:highlighted,
+.switcher-list .item-box:active {
+  color: @texto@;
+  background-color: @boton@;
+}
+.switcher-list .separator { background: @linea@; }
+.input-source-switcher-symbol { width: 160px; }
+.switcher-arrow { color: @texto@; border-color: @texto@; }
+.nosbar-cambiador {
+  color: @texto@;
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  border-radius: 28px;
+  padding: 14px;
+  box-shadow: 0 1px 9px 0 rgba(16, 20, 32, @sombra@);
+  font-family: "Roboto Condensed";
+  font-size: 15px;
+  font-weight: bold;
+}
+.nosbar-vista { border-radius: 20px; padding: 8px; color: @texto2@; }
+.nosbar-vista:selected { color: @sobre_acento@; }
+.nosbar-vista-marco { background-color: @acento@; border-radius: 20px; }
+.nosbar-vista-fantasma { font-family: "Phosphor-Bold"; font-size: 18px; }
+.nosbar-vista-pie { spacing: 6px; height: 24px; margin-top: 8px; }
+.tile-preview {
+  background-color: @acento_suave@;
+  border: 2px solid @acento@;
+  border-radius: 16px;
+}
+
+/* ---- actividades (instalar.sh le quita su estilo a Blur my Shell; el fondo difuminado se queda) */
+#overviewGroup .search-entry {
+  color: @texto@;
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  selection-background-color: @acento@;
+  selected-color: @sobre_acento@;
+  font-family: "Roboto Condensed";
+  font-weight: bold;
+}
+#overviewGroup .search-entry:focus {
+  color: @texto@;
+  background-color: @fondo@;
+  border-color: @acento@;
+  box-shadow: none !important;
+}
+#overviewGroup .search-entry .search-entry-icon,
+#overviewGroup .search-entry StLabel.hint-text { color: @texto2@; }
+#overviewGroup .search-statustext { color: @texto2@; font-family: "Roboto Condensed"; }
+#overviewGroup .search-section-content {
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  border-radius: 24px;
+}
+#overviewGroup .overview-tile, #overviewGroup .grid-search-result,
+#overviewGroup .list-search-result, #overviewGroup .search-provider-icon {
+  color: @texto@;
+  font-family: "Roboto Condensed";
+  font-weight: bold;
+}
+#overviewGroup .overview-tile:hover, #overviewGroup .overview-tile:focus,
+#overviewGroup .overview-tile:selected, #overviewGroup .overview-tile:highlighted,
+#overviewGroup .grid-search-result:hover, #overviewGroup .grid-search-result:focus,
+#overviewGroup .grid-search-result:selected, #overviewGroup .grid-search-result:highlighted {
+  color: @texto@;
+  background-color: @fondo@;
+}
+#overviewGroup .overview-tile:active, #overviewGroup .grid-search-result:active { background-color: @boton@; }
+#overviewGroup .list-search-result:hover, #overviewGroup .list-search-result:focus,
+#overviewGroup .list-search-result:selected, #overviewGroup .list-search-result:highlighted,
+#overviewGroup .search-provider-icon:hover, #overviewGroup .search-provider-icon:focus {
+  color: @texto@;
+  background-color: @tarjeta@;
+}
+#overviewGroup .list-search-result:active, #overviewGroup .search-provider-icon:active { background-color: @boton@; }
+#overviewGroup .list-search-result .list-search-result-description { color: @texto2@; font-weight: normal; }
+#overviewGroup .search-provider-icon .list-search-provider-content .list-search-provider-details { color: @texto@; }
+#overviewGroup .app-grid-running-dot { background-color: @acento@; }
+
+#overviewGroup .app-folder { color: @texto@; background-color: @fondo@; }
+#overviewGroup .app-folder:hover, #overviewGroup .app-folder:focus { background-color: @tarjeta@; }
+.app-folder-dialog {
+  background-color: @fondo@;
+  border: 2px solid @linea@;
+  border-radius: 28px;
+}
+.app-folder-dialog .overview-tile { color: @texto@; font-family: "Roboto Condensed"; font-weight: bold; }
+.app-folder-dialog .overview-tile:hover, .app-folder-dialog .overview-tile:focus,
+.app-folder-dialog .overview-tile:active { color: @texto@; background-color: @tarjeta@; }
+.app-folder-dialog .folder-name-container .folder-name-label,
+.app-folder-dialog .folder-name-container .folder-name-entry { color: @texto@; font-family: "Roboto Condensed"; }
+.app-folder-dialog .folder-name-container .folder-name-entry { background-color: @tarjeta@; border-radius: 16px; }
+.app-folder-dialog .icon-button { color: @texto@; background-color: @tarjeta@; }
+.app-folder-dialog .icon-button:hover, .app-folder-dialog .icon-button:focus { background-color: @boton@; }
+
+.window-caption, .window-close {
+  color: @texto@;
+  background-color: @fondo@;
+  border: 1px solid @linea@;
+}
+.window-caption { border-radius: 11px; padding: 6px 10px; font-family: "Roboto Condensed"; font-size: 13px; font-weight: bold; }
+.window-close:hover { background-color: @tarjeta@; }
+.window-close:active { background-color: @boton@; }
+.workspace-thumbnails .workspace-thumbnail { background-color: @fondo@; border: 1px solid @linea@; border-radius: 10px; }
+.workspace-thumbnail-indicator { border: 3px solid @acento@; border-radius: 10px; }
+.page-navigation-arrow, .page-navigation-arrow:hover, .page-navigation-arrow:active { color: @texto@; background-color: @fondo@; }
+.page-navigation-arrow > StIcon { color: @texto@; }
+.page-indicator .page-indicator-icon { background-color: @texto@; }
+
+/* ---- pantalla bloqueada: sobre el fondo difuminado, así que sus colores claros se quedan */
+.unlock-dialog { font-family: "Roboto Condensed"; }
+.unlock-dialog .login-dialog-prompt-entry { border-radius: 16px; padding: 10px 14px; }
+.unlock-dialog .login-dialog-prompt-entry:focus { box-shadow: inset 0 0 0 2px @acento@ !important; }
+
+/* ---- la barra que nosbar les pone a las ventanas sin una de GTK (modulos/titulos.js) */
+.nosbar-titulo-texto {
+  font-family: "Adwaita Sans";
+  font-size: 11pt;
+  font-weight: 500;
+}
+.nosbar-titulo.claro { color: rgba(31, 31, 31, 0.75); }
+.nosbar-titulo.oscuro { color: rgba(238, 238, 238, 0.75); }
+.nosbar-capsula {
+  height: 24px;
+  padding: 2px;
+  border-radius: 14px;
+}
+.nosbar-capsula-boton {
+  width: 28px;
+  height: 24px;
+  border-radius: 12px;
+}
+.claro .nosbar-capsula { background-color: rgba(31, 31, 31, 0.08); }
+.claro .nosbar-capsula-boton:hover { background-color: rgba(31, 31, 31, 0.13); }
+.claro .nosbar-capsula-boton:active { background-color: rgba(31, 31, 31, 0.22); }
+.oscuro .nosbar-capsula { background-color: rgba(238, 238, 238, 0.08); }
+.oscuro .nosbar-capsula-boton:hover { background-color: rgba(238, 238, 238, 0.13); }
+.oscuro .nosbar-capsula-boton:active { background-color: rgba(238, 238, 238, 0.22); }
+.claro .nosbar-capsula.suelta { background-color: rgba(235, 235, 235, 0.94); }
+.oscuro .nosbar-capsula.suelta { background-color: rgba(46, 46, 46, 0.94); }

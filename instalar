@@ -1,0 +1,40 @@
+#!/bin/bash
+# El instalador con ventana (instalador/). Si no se puede abrir, sigue el de la terminal del
+# escritorio en el que estés.
+#   instalar             lo abre
+#   instalar --simular   hace como que instala, sin tocar nada
+set -uo pipefail
+raiz=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+# shellcheck source=instalador/revisar.sh
+source "$raiz/instalador/revisar.sh"
+[[ $EUID != 0 ]] || { di "Córrelo con tu usuario, sin sudo." "Run it as your user, without sudo." >&2; exit 1; }
+
+terminal() {
+  di "$1" "$2" >&2
+  shift
+  # Con opciones es para la ventana, no para instalar.
+  [[ $# = 1 ]] || exit 1
+  local e
+  while IFS= read -r e; do
+    [[ -n $e && -x $raiz/$e/instalar.sh ]] || continue
+    di "Sigo en la terminal con $e/instalar.sh" "Going on in the terminal with $e/instalar.sh" >&2
+    # shellcheck disable=SC2093
+    exec "$raiz/$e/instalar.sh"
+  done < <(tr ':[:upper:]' '\n[:lower:]' <<< "${XDG_CURRENT_DESKTOP-}")
+  exit 1
+}
+
+if ! command -v gjs >/dev/null; then
+  gtk=
+  for d in /usr/lib{,64,/*}/girepository-1.0; do [[ ! -s $d/Gtk-4.0.typelib ]] || gtk=si; done
+  [[ $gtk ]] || terminal "Para abrir la ventana faltan los paquetes gjs y gtk4." "The window needs the packages gjs and gtk4." "$@"
+  terminal "Para abrir la ventana falta el paquete gjs." "The window needs the package gjs." "$@"
+fi
+# Con el de Vulkan, el que trae GTK, tarda más en abrir.
+GSK_RENDERER=${GSK_RENDERER:-gl} gjs -m "$raiz/instalador/principal.js" "$@"
+sale=$?
+case $sale in
+  3) terminal "Para abrir la ventana falta el paquete gtk4." "The window needs the package gtk4." "$@" ;;
+  4) terminal "No hay pantalla para abrir la ventana." "There is no display to open the window on." "$@" ;;
+esac
+exit "$sale"

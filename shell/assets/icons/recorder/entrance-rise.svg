@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="text">
+  <path d="M5.25 4.12H18.75M12 4.12V12.4" data-play="from become M5.25 12.4H18.75M12 12.4V12.6 in 380"/>
+  </g>
+  <g id="ground">
+  <path d="M3 15.38H21"/>
+  </g>
+  <g id="dashes">
+  <path d="M8.62 19.6V21M15.38 19.6V21"/>
+  </g>
+</svg>

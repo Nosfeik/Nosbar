@@ -1,0 +1,56 @@
+#!/bin/bash
+# What `user.lua` sets wins, in a real session: at a fresh start, when a setting changes and after a reload.
+#   user-lua [NAME]     PERFIL as in `sesion`. It says each thing that is not as it should be, and ends with 1.
+# The session is started twice first: only once the bar's files are as its settings say does nothing make Hyprland
+# read them again, and then what the bar says at its start stays.
+AQUI=$(cd "$(dirname "$0")" && pwd); n=${1:-userlua}; S=$AQUI/sesion; C=/var/tmp/nosbar-$UID/hypr/sesion/$n/config/nosbar
+bad=0
+arranca() { "$S" "$n" para > /dev/null; "$S" "$n" arranca > /dev/null || exit 1; sleep "$1"; }
+para() { "$S" "$n" para; }
+ve() { "$S" "$n" cmd hyprctl -j "$@"; }
+# is WHEN WHAT GOT WANTED
+is() { [ "$3" = "$4" ] && echo "ok   $1: $2 = $3" || { echo "BAD  $1: $2 = $3, and not $4"; bad=1; }; }
+leaf() { ve animations | python3 -I -c 'import json, sys; print(*["%.2f %s %s" % (a["speed"], a["bezier"], a["style"]) for a in json.load(sys.stdin)[0] if a["name"] == sys.argv[1]])' "$1"; }
+curve() { ve animations | python3 -I -c 'import json, sys; print(*["%.2f %.2f" % (c["X0"], c["X1"]) for c in json.load(sys.stdin)[1] if c["name"] == sys.argv[1]])' "$1"; }
+option() { ve getoption "$1" | python3 -I -c 'import json,sys; v = json.load(sys.stdin); print(next(str(v[k]) for k in ("int", "bool", "custom", "css", "str", "float") if k in v))'; }
+yours() {
+    is "$1" workspaces "$(leaf workspaces)" "1.70 mine slide"
+    is "$1" "curve nosbar" "$(curve nosbar)" "0.50 0.50"
+    is "$1" gaps_out "$(option general:gaps_out)" "31 31 31 31"
+    is "$1" swipe_distance "$(option gestures:workspace_swipe_distance)" 777
+    is "$1" specialWorkspace "$(leaf specialWorkspace)" "2.50 nosbar-workspaces slidevert"
+}
+trap 'para' EXIT
+
+mkdir -p "$C/hyprland"; rm -f "$C/settings.toml"
+cat > "$C/hyprland/user.lua" <<'LUA'
+hl.curve("mine", { type = "bezier", points = { { 0.33, 1 }, { 0.68, 1 } } })
+hl.curve("nosbar", { type = "bezier", points = { { 0.5, 1 }, { 0.5, 1 } } })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 1.7, bezier = "mine", style = "slide" })
+hl.config({ general = { gaps_out = 31 }, gestures = { workspace_swipe_distance = 777 } })
+LUA
+arranca 4; arranca 4
+yours "fresh start"
+"$S" "$n" ajuste windows.radius 20 > /dev/null; "$S" "$n" ajuste workspaces.gesture_sensitivity 1.5 > /dev/null; sleep .2
+is "a setting" rounding "$(option decoration:rounding)" 20
+yours "a setting"
+sleep 2; yours "its file"
+"$S" "$n" cmd hyprctl reload > /dev/null; sleep 1; yours "a reload"
+is "a reload" rounding "$(option decoration:rounding)" 20
+
+# And without one, the bar's.
+rm "$C/hyprland/user.lua"
+arranca 4; arranca 4
+for when in "no user.lua" "no user.lua, a reload"; do
+    is "$when" workspaces "$(leaf workspaces)" "2.50 nosbar-workspaces slide"
+    is "$when" "its curve" "$(curve nosbar-workspaces)" "0.33 0.68"
+    is "$when" gaps_out "$(option general:gaps_out)" "8 8 8 8"
+    is "$when" swipe_distance "$(option gestures:workspace_swipe_distance)" 200
+    "$S" "$n" cmd hyprctl reload > /dev/null; sleep 1
+done
+"$S" "$n" ajuste animations.reduced on > /dev/null; sleep .3
+is "less motion" workspaces "$(leaf workspaces)" "2.00 nosbar-workspaces fade"
+"$S" "$n" ajuste animations.reduced off > /dev/null; "$S" "$n" ajuste animations.speed slow > /dev/null; sleep 2
+is "slower" workspaces "$(leaf workspaces)" "3.75 nosbar-workspaces slide"
+"$S" "$n" cmd hyprctl configerrors
+exit $bad

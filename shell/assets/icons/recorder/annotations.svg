@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pencil" data-play="from move -4 1 > 1.5 0 in 440">
+  <path d="M8.4 15L9.41 10.77 16.86 3.32A1.1 1.1 0 0 1 18.43 3.32L20.08 4.97A1.1 1.1 0 0 1 20.08 6.54L12.63 13.99Z"/>
+  </g>
+  <g id="line">
+  <path d="M3 20C5 18.2 7 18.2 9 19.8C11 21.4 13 21.4 15.4 19.8" data-play="from draw 0 in 440"/>
+  </g>
+</svg>

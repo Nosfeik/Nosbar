@@ -1,0 +1,39 @@
+#!/bin/bash
+# Where the windows of each app open (Ajustes → Ventanas, `nosbar rule`), in a real session.
+#   reglas [NAME]     PERFIL as in `sesion`. It says each thing that is not as it should be, and ends with 1.
+# The apps are stand-ins: a window of kitty with the class of the app. A new NAME starts without settings.
+AQUI=$(cd "$(dirname "$0")" && pwd); n=${1:-reglas$$}; n=${n:0:12}; S=$AQUI/sesion; C=/var/tmp/nosbar-$UID/hypr/sesion/$n/config/nosbar/hyprland
+bad=0
+ve() { "$S" "$n" cmd hyprctl -j "$@"; }
+rule() { "$S" "$n" cmd nosbar rule "$@"; }
+# opens CLASS [TITLE]
+opens() { "$S" "$n" cmd bash -c "setsid kitty --class '$1' --title '${2:-$1}' sleep 600 > /dev/null 2>&1 &"; sleep 1.5; }
+# is WHAT TITLE WANTED: the last window with that title, as «workspace tile|float WxH»; `-` is any size
+is() {
+    local now; now=$(ve clients | python3 -I -c 'import json, sys
+w = [c for c in json.load(sys.stdin) if c["title"] == sys.argv[1]]
+print(*["%s %s %dx%d" % (c["workspace"]["name"], "float" if c["floating"] else "tile", *c["size"]) for c in w[-1:]])' "$2")
+    case "$now" in $3) echo "ok   $1: $now";; *) echo "BAD  $1: $now, and not $3"; bad=1;; esac
+}
+on() { local now; now=$(ve activeworkspace | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["id"])'); [ "$now" = "$2" ] && echo "ok   $1: on $now" || { echo "BAD  $1: on $now, and not $2"; bad=1; }; }
+trap '"$S" "$n" para' EXIT
+"$S" "$n" arranca > /dev/null || exit 1; sleep 3
+
+rule prueba.uno 5 stay; rule org.gnome.Calculator float; rule ventanota float large; rule editor 3; rule guion 2; sleep 1.5
+opens prueba.uno; is "a rule with a workspace" prueba.uno "5 tile *"; on "and it stays" 1
+opens org.gnome.Calculator; is "a calculator" org.gnome.Calculator "1 float *"
+opens VentanoTA; is "in any case, large" VentanoTA "1 float 1498x960"
+opens nadie; is "without a rule" nadie "1 tile *"
+opens editor; is "one that takes the user" editor "3 tile *"; on "and it does" 3
+opens prueba.uno "Save File"; is "a file chooser of an app with a rule" "Save File" "3 float 1248x840"
+opens prueba.uno "Picture-in-Picture"; is "its little video" "Picture-in-Picture" "3 float 538x324"
+rule editor 6; sleep .5; is "the one window of an app, now" editor "6 tile *"; on "without the user" 3
+rule editor float medium; sleep .8; is "and it floats" editor "6 float 1306x864"
+rule nadie 4; sleep 1.5; opens nadie "nadie 2"; rule nadie 7; sleep .5; is "with two windows they stay" nadie "4 tile *"
+rule remove prueba.uno; sleep 1.5; opens prueba.uno "uno 2"; is "a rule that is gone" "uno 2" "4 tile *"
+# user.lua goes last.
+printf 'hl.window_rule({ match = { class = "^(guion)$" }, workspace = "8 silent" })\n' > "$C/user.lua"; sleep 2
+opens guion; is "user.lua wins" guion "8 tile *"
+rule org.gnome.Calculator 9 stay; sleep 1.5; opens guion "guion 2"; is "also after a change" "guion 2" "8 tile *"
+e=$("$S" "$n" cmd hyprctl configerrors | tr -d '\n'); [ -z "$e" ] || { echo "BAD  $e"; bad=1; }
+exit $bad

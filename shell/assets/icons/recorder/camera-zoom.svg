@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="lens">
+  <circle cx="10.5" cy="10.5" r="7.5"/>
+  <path d="M15.9 15.9L21 21"/>
+  </g>
+  <g id="person" data-play="scale 0.7 > 1.2 at 10.5 10.5 in 420">
+  <circle cx="10.5" cy="8.4" r="1.85" fill="currentColor" stroke="none"/>
+  <path d="M7 14.4A3.5 3.4 0 0 1 14 14.4Z" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

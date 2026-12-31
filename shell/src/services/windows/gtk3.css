@@ -1,0 +1,51 @@
+/* Title bars of the window's color, with the three buttons in one capsule. */
+headerbar, .titlebar:not(headerbar) {
+  background-image: none;
+  box-shadow: none;
+  border-bottom-color: transparent;
+}
+
+/* As tall as the others: the capsule stays 9 px from the corner. */
+headerbar.default-decoration, .default-decoration.titlebar:not(headerbar) { min-height: 47px; }
+
+headerbar .title, .titlebar .title {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* GTK3 has no box around them to paint: each button brings its piece. */
+headerbar button.titlebutton:not(.appmenu),
+.titlebar button.titlebutton:not(.appmenu) {
+  min-width: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-image: none;
+  background-color: alpha(currentColor, 0.08);
+}
+
+headerbar button.titlebutton.minimize, .titlebar button.titlebutton.minimize {
+  border-radius: 14px 0 0 14px;
+  padding-left: 2px;
+}
+headerbar button.titlebutton.close, .titlebar button.titlebutton.close {
+  border-radius: 0 14px 14px 0;
+  padding-right: 2px;
+  margin-right: 2px;
+}
+/* It leaves 6 px between buttons. */
+headerbar button.titlebutton.maximize, headerbar button.titlebutton.close,
+.titlebar button.titlebutton.maximize, .titlebar button.titlebutton.close { margin-left: -6px; }
+
+headerbar button.titlebutton:only-child, .titlebar button.titlebutton:only-child {
+  border-radius: 14px;
+  padding-left: 2px;
+}
+
+headerbar button.titlebutton:not(.appmenu):hover,
+.titlebar button.titlebutton:not(.appmenu):hover { background-color: alpha(currentColor, 0.18); }
+headerbar button.titlebutton:not(.appmenu):active,
+.titlebar button.titlebutton:not(.appmenu):active { background-color: alpha(currentColor, 0.26); }

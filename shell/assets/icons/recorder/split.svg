@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="left" data-play="move -1.4 0 after 110 in 320">
+  <path d="M7.5 7.5H4.5A1.5 1.5 0 0 0 3 9V15A1.5 1.5 0 0 0 4.5 16.5H7.5"/>
+  </g>
+  <g id="cut">
+  <path d="M12 3V21" data-play="from draw 0 in 200"/>
+  <path d="M9.75 3H14.25L12 5.4Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="right" data-play="move 1.4 0 after 110 in 320">
+  <path d="M16.5 7.5H19.5A1.5 1.5 0 0 1 21 9V15A1.5 1.5 0 0 1 19.5 16.5H16.5"/>
+  </g>
+</svg>

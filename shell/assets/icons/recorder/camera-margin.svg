@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M21 3V19.31A1.6 1.6 0 0 1 19.49 21H3"/>
+  <g id="person" data-play="move 2.25 2.25 in 380">
+  <circle cx="7.48" cy="5" r="2.73" fill="currentColor" stroke="none"/>
+  <path d="M2.5 13.79A5.16 5.03 0 0 1 12.81 13.79Z" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="ticks">
+  <rect x="15.38" y="7.5" width="3.38" height="2.25" rx="0.6" fill="currentColor" stroke="none" data-play="become 17.62 9.75 1.12 2.25 0.45 in 380"/>
+  <rect x="6.38" y="15.38" width="2.25" height="3.38" rx="0.6" fill="currentColor" stroke="none" data-play="become 8.62 17.62 2.25 1.12 0.45 in 380"/>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 12.75A9 9 0 0 1 21 12.75"/>
+  <g id="needle" data-play="from turn -70 at 12 17.25 in 440">
+  <path d="M12 17L16.1 11"/>
+  </g>
+  <circle cx="12" cy="17.25" r="2.6" fill="currentColor" stroke="none"/>
+</svg>

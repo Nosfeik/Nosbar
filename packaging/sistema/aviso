@@ -1,0 +1,22 @@
+#!/bin/bash
+# Lo que dicen los paquetes al ponerse, actualizarse y quitarse: aviso poner|actualizar|quitar. Corre como
+# root y sin saber de quién es la sesión, así que aquí nada se instala: eso es de cada persona.
+raiz=$(dirname "$(readlink -f "$0")")
+export HOME=${HOME:-/root}
+# shellcheck source=../../instalador/revisar.sh
+source "$raiz/instalador/revisar.sh"
+case ${1-} in
+  poner)
+    "$raiz/install" --check
+    echo
+    di "Para prenderla, con tu usuario:  nosbar-setup" "To turn it on, as your user:  nosbar-setup"
+    ;;
+  actualizar)
+    di "nosbar cambia al volver a entrar a tu sesión." "nosbar changes when you log back in."
+    ;;
+  quitar)
+    di "Lo que puso en tu usuario se quita con:  ~/.local/lib/nosbar/instalador/install --uninstall" \
+      "What it added to your user is removed with:  ~/.local/lib/nosbar/instalador/install --uninstall"
+    ;;
+esac
+exit 0

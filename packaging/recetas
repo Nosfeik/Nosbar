@@ -1,0 +1,42 @@
+#!/bin/bash
+# Escribe lo que piden el .deb y el .rpm para empacar el .tar.gz de armar. Las dependencias salen de
+# instalador/requisitos, para que no haya dos listas.
+#   recetas ARCHIVO.tar.gz [CARPETA]      (el que hizo armar; packaging/salida)
+set -Eeuo pipefail
+aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+repo=$(dirname "$aqui")
+[[ $# -ge 1 && -e $1 ]] || { echo "uso: $0 ARCHIVO.tar.gz [CARPETA]" >&2; exit 2; }
+archivo=$(readlink -f "$1") salida=${2:-$aqui/salida}
+nombre=${archivo##*/} nombre=${nombre%.tar.gz}
+dato() { tar -xzOf "$archivo" "$nombre/VERSION" | sed -n "s/^$1=//p"; }
+version=$(dato version) glibc=$(dato glibc)
+licencia=$("$aqui/licencia" || true)
+licencia=${licencia:-LicenseRef-sin-decidir}
+
+columna() { case $1 in debian) echo 6 ;; fedora) echo 7 ;; esac; }
+# Las que van sí o sí, o las que se sugieren con su para qué («paquete|para qué»). Cada paquete una vez.
+depende() { # distribución, para qué (todos)
+  sed '/^#/d;/^$/d' "$repo/instalador/requisitos" |
+    awk -F'|' -v c="$(columna "$1")" -v e="$2" '$1 == e && $2 == "necesario" && $c != "-" {n = split($c, p, " "); for (i = 1; i <= n; i++) if (!v[p[i]]++) print p[i]}'
+}
+sugiere() { # distribución
+  sed '/^#/d;/^$/d' "$repo/instalador/requisitos" | awk -F'|' -v c="$(columna "$1")" '
+    $1 == "todos" && $2 == "necesario" {n = split($c, p, " "); for (i = 1; i <= n; i++) v[p[i]] = 1; next}
+    $1 == "compilar" || $1 == "repo" || $c == "-" {next}
+    {n = split($c, p, " "); for (i = 1; i <= n; i++) if (!(p[i] in v)) {v[p[i]] = 1; print p[i] "|" $10}}'
+}
+entre() { local IFS=$'\n'; paste -sd"$1" - | sed "s/$1/$1 /g"; }
+
+mkdir -p "$salida"/{debian,rpm}
+rellena() { # plantilla, destino
+  local t
+  t=$(< "$1")
+  t=${t//@version@/$version} t=${t//@glibc@/$glibc} t=${t//@licencia@/$licencia}
+  t=${t//@debian_depende@/$(depende debian todos | entre ,)} t=${t//@debian_sugiere@/$(sugiere debian | cut -d'|' -f1 | entre ,)}
+  t=${t//@fedora_depende@/$(depende fedora todos | sed 's/^/Requires:       /')}
+  t=${t//@fedora_sugiere@/$(sugiere fedora | cut -d'|' -f1 | sed 's/^/Suggests:       /')}
+  printf '%s\n' "$t" > "$2"
+}
+rellena "$aqui/debian/control.in" "$salida/debian/control"
+rellena "$aqui/rpm/nosbar.spec.in" "$salida/rpm/nosbar.spec"
+echo "$salida/{debian,rpm}: nosbar $version"

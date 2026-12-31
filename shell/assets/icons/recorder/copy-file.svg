@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="board">
+  <path d="M8.62 4.12H6A1.5 1.5 0 0 0 4.5 5.62V19.5A1.5 1.5 0 0 0 6 21H18A1.5 1.5 0 0 0 19.5 19.5V5.62A1.5 1.5 0 0 0 18 4.12H15.38"/>
+  <path d="M9.75 3H14.25V5.25H9.75Z"/>
+  </g>
+  <g id="done">
+  <path d="M8.62 13.5L11.25 16.12L15.75 10.9" data-play="from draw 0.2 in 300"/>
+  </g>
+</svg>

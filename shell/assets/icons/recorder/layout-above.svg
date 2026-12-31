@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="camera">
+  <rect x="4.12" y="3" width="15.75" height="9" rx="1.5"/>
+  <circle cx="12" cy="6.1" r="1.5" fill="currentColor" stroke="none" data-play="from move 0 2.25 after 60 in 320"/>
+  <path d="M8.6 11.2A3.4 3 0 0 1 15.4 11.2Z" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="screen">
+  <rect x="4.12" y="15.38" width="15.75" height="5.62" rx="0.75" data-play="from move 0 1.5 in 300"/>
+  </g>
+</svg>

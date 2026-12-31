@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="big" data-play="move 0 -2.6 in 280">
+  <path d="M3 18.75L7.1 5.25 11.25 18.75"/>
+  <path d="M4.4 14.25H9.9"/>
+  </g>
+  <g id="small" data-play="move 0 -2.6 after 90 in 280">
+  <path d="M21 12V18.75"/>
+  <circle cx="17.7" cy="15.4" r="3.3"/>
+  </g>
+</svg>

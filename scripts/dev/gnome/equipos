@@ -1,0 +1,19 @@
+#!/bin/bash
+# La barra en la máquina de alguien más: abre cada página y cada ventana en una sesión de prueba y las fotografía.
+#   equipos portatil|escritorio|suyo CARPETA [arranca|sigue]     `sigue`: la sesión ya está abierta
+# Deja una foto por página, `log.txt` (lo que la barra dijo) y `dump.txt` (lo que sabe de la máquina).
+# Al terminar queda abierta: `sesion eqEQUIPO para`. Variables: las de `sesion` (PERFIL, ESCALA, REPO, SONIDO…).
+AQUI=$(cd "$(dirname "$0")" && pwd); e=$1; d=$2; n=eq$1
+case $e in portatil|escritorio|suyo) ;; *) sed -n 2,6p "$0"; exit 2;; esac
+mkdir -p "$d"; s() { "$AQUI/sesion" "$n" "$@"; }
+[ "$3" = sigue ] || { EQUIPO=$e FALSOS=1 ESCALA=${ESCALA:-1.3333} s arranca "${ESQUEMA:-prefer-dark}" || exit 1; sleep 6; }
+foto() { sleep "${2:-1}"; s foto "$(realpath "$d")/$1.png" >/dev/null; }
+s cmd close-all; s cmd settings close; foto barra
+for p in widgets metrics rog power tools launcher; do s cmd notch $p; foto "notch-$p" 1.4; s cmd notch close; sleep .5; done
+for p in controls battery sound wifi bluetooth updates; do s cmd notch $p; foto "menu-$p" 1.2; s cmd notch close; sleep .5; done
+for p in bar workspaces animations display network bluetooth sound notifications keyboard power wallpaper dock windows recorder other general; do
+  s cmd settings open $p; foto "ajustes-$p" 1.3
+done
+s cmd settings close
+for t in rog power sys wifi bluetooth vpn volume audio_devices brightness updates input leave nightlight machine; do echo "== $t"; s cmd dump $t; done > "$d/dump.txt" 2>&1
+s log 400 | grep -v 'already installed in\|will not be loaded' > "$d/log.txt"; wc -l < "$d/log.txt"

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Feeds the whole app garbage (shell/src/views/notch/garbage.rs), shut in: no
+# network, no bus of the session, no processes of the user, an empty home and no
+# program to start.
+# Usage: scripts/dev/basura [SEED] [RUNS] [STEPS]
+# As on GNOME, which is where the bar draws the most. ESCRITORIO= (empty): as on i3.
+set -e
+cd "$(dirname "$0")/../../shell"
+bin=$(../scripts/dev/cargo-prueba test --profile prueba --lib --no-run 2>&1 | tee /dev/stderr | sed -n 's/.*Executable unittests src\/lib.rs (\(.*\))$/\1/p')
+ulimit -c 0
+exec bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run/user --tmpfs "$HOME" --tmpfs /sys \
+    --tmpfs /usr/bin --tmpfs /usr/local --tmpfs /opt \
+    --ro-bind "$PWD" "$PWD" --unshare-all --die-with-parent --new-session --clearenv \
+    --setenv HOME "$HOME" --setenv PATH /nada --setenv LANG es_ES.UTF-8 --setenv TZ Etc/UTC \
+    --setenv XDG_RUNTIME_DIR /run/user --setenv NOSBAR_HEADLESS_TEST 1 --setenv NOSBAR_BASURA 1 \
+    --setenv DBUS_SYSTEM_BUS_ADDRESS unix:path=/nada --setenv DBUS_SESSION_BUS_ADDRESS unix:path=/nada \
+    --setenv XDG_SESSION_TYPE "$([ -n "${ESCRITORIO-GNOME}" ] && echo wayland || echo x11)" --setenv XDG_CURRENT_DESKTOP "${ESCRITORIO-GNOME}" \
+    --setenv SEMILLA "${1:-1}" --setenv VUELTAS "${2:-40}" --setenv PASOS "${3:-400}" --chdir "$PWD" \
+    "$PWD/$bin" anything_goes --ignored --nocapture --test-threads 1

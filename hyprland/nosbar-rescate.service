@@ -1,0 +1,9 @@
+[Unit]
+Description=La sesión de nosbar, de regreso después de una caída de Hyprland
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/lib/nosbar/hyprland-rescate
+
+[Install]
+WantedBy=hyprland-session.target

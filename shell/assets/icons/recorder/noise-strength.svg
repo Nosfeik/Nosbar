@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<path d="M5.25 4.125V19.875" data-play="become M5.25 8.625V15.375 in 300"/>
+<path d="M9.75 6.375V17.625" data-play="become M9.75 9.75V14.25 after 50 in 300"/>
+<path d="M14.25 8.625V15.375" data-play="become M14.25 10.875V13.125 after 100 in 300"/>
+<path d="M18.75 10.875V13.125"/>
+</svg>

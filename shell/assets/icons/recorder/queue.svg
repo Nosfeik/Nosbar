@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="lines">
+  <path d="M3 5.25H21M3 12H11.25M3 18.75H11.25"/>
+  </g>
+  <g id="next" data-play="from move -2.25 0 in 320">
+  <path d="M15.75 11.25V19.5L21 15.38Z" fill="currentColor"/>
+  </g>
+</svg>

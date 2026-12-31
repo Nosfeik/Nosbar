@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="edges">
+  <path d="M7.5 4.12H3V19.88H7.5M16.5 4.12H21V19.88H16.5"/>
+  </g>
+  <g id="part">
+  <path d="M8.25 12H15.75" data-play="from draw 0.2 in 300"/>
+  </g>
+</svg>

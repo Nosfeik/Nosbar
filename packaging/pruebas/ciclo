@@ -1,0 +1,46 @@
+#!/bin/bash
+# Instala, vuelve a instalar y quita, y revisa que la casa y los ajustes de GNOME queden como estaban. Es para
+# un contenedor desechable, con su propio bus (`dbus-run-session -- ciclo …`): ESCRIBE EN $HOME.
+#   ciclo gnome|hyprland INSTALADOR
+set -u
+[[ -e /.dockerenv || -e /run/.containerenv ]] || { echo "Esto nada más corre en un contenedor." >&2; exit 2; }
+escritorio=$1 instalador=$2
+tmp=$(mktemp -d)
+mkdir -p ~/.config/kitty ~/.config/gtk-4.0
+echo 'font_size 12' > ~/.config/kitty/kitty.conf
+echo '@define-color x red;' > ~/.config/gtk-4.0/gtk.css
+# Lo que cambia solo con usar GLib, y los índices que se rehacen.
+foto() {
+  (cd ~ && find . \( -path ./.cache -o -path ./.local/share/gvfs-metadata -o -name '*.cache' -o -path ./.config/dconf \) -prune \
+    -o \( -type f -o -type l \) -print0 | sort -z | while IFS= read -r -d '' f; do
+    if [[ -L $f ]]; then echo "$f -> $(readlink "$f")"; else echo "$f $(md5sum < "$f")"; fi
+  done)
+  for e in org.gnome.shell org.gnome.shell.keybindings org.gnome.desktop.wm.keybindings org.gnome.mutter.keybindings \
+    org.gnome.desktop.interface org.gnome.settings-daemon.plugins.media-keys; do gsettings list-recursively "$e" 2>/dev/null; done
+}
+falla() { echo "$escritorio: $*" >&2; cat "$tmp/salida" >&2; exit 1; }
+corre() { "$@" > "$tmp/salida" 2>&1 </dev/null; }
+foto > "$tmp/antes"
+corre "$instalador" "--desktop=$escritorio" --dry-run || falla "--dry-run salió con $?"
+foto | diff "$tmp/antes" - || falla "--dry-run escribió algo"
+corre "$instalador" "--desktop=$escritorio" --yes --set=notch.bar_position=left || falla "instalar salió con $?"
+grep -q 'bar_position = "left"' ~/.config/nosbar/settings.toml || falla "no puso el ajuste"
+corre env XDG_CURRENT_DESKTOP=GNOME ~/.local/bin/nosbar --version || falla "el comando no corre"
+case $escritorio in
+  gnome)
+    [[ $(gsettings get org.gnome.shell enabled-extensions) = *nosbar@nosfeik* ]] || falla "no prendió la extensión"
+    [[ -s ~/.local/share/gnome-shell/extensions/nosbar@nosfeik/mutter/NosbarMutter-1.0.typelib ]] || falla "la extensión está incompleta"
+    ;;
+  hyprland) [[ -s ~/.config/nosbar/hyprland/hyprland.lua && -s ~/.config/hypr/hyprland-nosbar.lua ]] || falla "falta la configuración" ;;
+esac
+# Lo que escoja la persona se queda al actualizar.
+sed -i 's/left/right/' ~/.config/nosbar/settings.toml
+corre "$instalador" "--desktop=$escritorio" --yes || falla "instalar otra vez salió con $?"
+grep -q 'bar_position = "right"' ~/.config/nosbar/settings.toml || falla "pisó un ajuste"
+# Con el que dejó en la persona: el de donde salió puede ya no estar.
+corre ~/.local/lib/nosbar/instalador/install --uninstall --yes || falla "quitar salió con $?"
+rm -r ~/.config/nosbar
+rmdir ~/.local/state/nosbar 2>/dev/null
+foto | diff "$tmp/antes" - || falla "no quedó como estaba"
+rm -r "$tmp"
+echo "$escritorio: instala, actualiza y quita"

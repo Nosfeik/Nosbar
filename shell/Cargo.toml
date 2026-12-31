@@ -1,0 +1,61 @@
+[package]
+name = "nosbar"
+version = "0.1.0"
+edition = "2021"
+description = "A bar, its notch and its popups for GNOME Shell and Hyprland (Wayland) and i3 (X11), drawn directly with tiny-skia"
+license = "CC-BY-NC-4.0"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# "p2p": our own end of a private D-Bus connection (services/recorder/take/portal.rs).
+zbus = { version = "4", default-features = false, features = ["async-io", "p2p"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+libc = "0.2"
+x11rb = { version = "0.14.0", default-features = false, features = ["shm", "randr", "shape", "xfixes", "xkb", "xinput", "cursor", "screensaver", "dpms"] }
+tiny-skia = "0.12.0"
+cosmic-text = "0.19.0"
+# Caret steps by grapheme (ui/edit.rs); already in the tree through cosmic-text.
+unicode-segmentation = "1.13"
+resvg = { version = "0.50.0", default-features = false }
+freedesktop-icons = "0.4.0"
+png = "0.18.1"
+# RNNoise in Rust, its weights inside: the noise behind the voice of a recording.
+nnnoiseless = { version = "0.5.2", default-features = false }
+# For the better ones, whose weights are downloaded (services/recorder/noise):
+# the transform RNNoise already brings, and the gzip `png` does.
+realfft = "3"
+flate2 = "1"
+# "webp" only adds image-webp (pure Rust, no dependencies of its own that
+# we did not have): the editor opens and saves it.
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+# The small copies the recorder scrubs with; `image` already brings it.
+zune-jpeg = "0.5"
+# No "x11" feature: it needs a libxcb connection and we use x11rb's pure-Rust
+# one. The keymap is compiled from _XKB_RULES_NAMES and fed the core event state.
+xkbcommon = { version = "0.9.0", default-features = false }
+# Wayland backend (ui/wayland.rs): layer-shell surfaces drawn into wl_shm buffers.
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+# Hyprland's own protocols (shell/protocols, services/hypr/cliente.rs): what
+# wayland-client itself is made with, already in the tree through it.
+wayland-scanner = "0.31"
+wayland-backend = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# For trying things out while working: quick to build, fast enough to judge.
+[profile.prueba]
+inherits = "dev"
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.prueba.package."*"]
+opt-level = 3

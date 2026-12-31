@@ -1,0 +1,41 @@
+#!/bin/bash
+# Outputs that come and go, N times, with something open on them. Runs inside the session. Prints what is wrong.
+n=${1:-10}; name=HDMI-A-1; bad=0
+layers() { hyprctl layers -j | python3 -c "
+import json,sys,collections
+want=set(sys.argv[1].split(','))
+d=json.load(sys.stdin); out=[]
+for m,v in d.items():
+    c=collections.Counter(l['namespace'] for lv in v['levels'].values() for l in lv)
+    if m not in want: out.append(f'ghost monitor {m}: {dict(c)}'); continue
+    if c['nosbar-bar']!=1: out.append(f'{m}: {c[\"nosbar-bar\"]} bars')
+    if c['nosbar-room']!=1: out.append(f'{m}: {c[\"nosbar-room\"]} rooms')
+    for k in ('nosbar-popup','nosbar-catcher'):
+        if c[k]>int(sys.argv[2]): out.append(f'{m}: {c[k]} {k}')
+for w in want-set(d): out.append(f'{w} has nothing')
+print('; '.join(out))" "$1" "$2"; }
+say() { [ -n "$2" ] && { echo "  $1: $2"; bad=$((bad+1)); }; }
+p0=$(pgrep -o -x nosbar); t0=$(cat /proc/$p0/task/*/stat 2>/dev/null | wc -l); r0=$(awk '/VmRSS/{print $2}' /proc/$p0/status)
+for i in $(seq $n); do
+  hyprctl dispatch "hl.dsp.cursor.move({ x = 3000, y = 540 })" >/dev/null; sleep .1
+  case $((i % 5)) in 0) nosbar notch dashboard;; 1) nosbar notch clock;; 2) nosbar notch launcher;; 3) nosbar settings;; 4) nosbar notch power;; esac >/dev/null
+  sleep .3
+  hyprctl output remove $name >/dev/null; sleep .$((RANDOM % 9 + 1)); sleep .5
+  open=0; [ $((i % 5)) = 3 ] && open=1
+  say "$i removed" "$(layers eDP-1 $open)"
+  nosbar close-all >/dev/null; sleep .4
+  hyprctl output create headless $name >/dev/null; sleep .$((RANDOM % 9 + 1)); sleep .8
+  say "$i back" "$(layers eDP-1,$name 0)"
+  # Faster than anything can follow.
+  for k in 1 2 3; do hyprctl output remove $name >/dev/null; hyprctl output create headless $name >/dev/null; done; sleep 1.2
+  say "$i flapped" "$(layers eDP-1,$name 0)"
+  for s in 1.25 2 1.5 1; do hyprctl eval "hl.monitor({ output = \"$name\", mode = \"1920x1080@60\", position = \"2048x0\", scale = $s })" >/dev/null; sleep .05; done
+  hyprctl eval "hl.monitor({ output = \"$name\", mode = \"1920x1080@60\", position = \"2048x0\", scale = 1, transform = $((i % 4)) })" >/dev/null; sleep .6
+  say "$i turned" "$(layers eDP-1,$name 0)"
+  # The laptop's own, with the other one on: the lid.
+  hyprctl eval 'nosbar.lid(true)' >/dev/null; sleep 1; say "$i lid down" "$(layers $name 0)"
+  hyprctl eval 'nosbar.lid(false)' >/dev/null; sleep 1; say "$i lid up" "$(layers eDP-1,$name 0)"
+done
+p1=$(pgrep -o -x nosbar); t1=$(cat /proc/$p1/task/*/stat 2>/dev/null | wc -l); r1=$(awk '/VmRSS/{print $2}' /proc/$p1/status)
+[ "$p0" = "$p1" ] || { echo "  nosbar is another process: $p0 $p1"; bad=$((bad+1)); }
+echo "$n rounds, $bad wrong; threads $t0 -> $t1, memory $r0 -> $r1 kB"

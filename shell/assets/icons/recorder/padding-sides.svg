@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="box" data-play="move 2.25 0 in 380">
+  <rect x="8.62" y="8.62" width="6.75" height="6.75" rx="0.4"/>
+  </g>
+  <g id="sides">
+  <path d="M7.35 3H16.5M7.35 21H16.5M21 7.49V16.49"/>
+  </g>
+  <g id="thick">
+  <rect x="1.88" y="6.38" width="3.38" height="11.25" rx="0.75" fill="currentColor" stroke="none" data-play="become 1.88 6.38 5.62 11.25 0.75 in 380"/>
+  </g>
+</svg>

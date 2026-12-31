@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="box">
+  <rect x="3" y="3" width="11.25" height="11.25" rx="1.5" data-play="from become 3 3 6.75 6.75 1.5 in 360"/>
+  </g>
+  <g id="width">
+  <path d="M3 19.88H14.25" data-play="from become M3 19.88H9.75 in 360"/>
+  <path d="M3 18.6V21.1"/>
+  <path d="M14.25 18.6V21.1" data-play="from move -4.5 0 in 360"/>
+  </g>
+  <g id="height">
+  <path d="M19.88 3V14.25" data-play="from become M19.88 3V9.75 in 360"/>
+  <path d="M18.6 3H21.1"/>
+  <path d="M18.6 14.25H21.1" data-play="from move 0 -4.5 in 360"/>
+  </g>
+</svg>

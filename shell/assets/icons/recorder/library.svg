@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="tile1" data-play="from scale 0.2 at 6.38 6.38 after 0 in 280">
+  <rect x="3" y="3" width="6.75" height="6.75" rx="0.75"/>
+  </g>
+  <g id="tile2" data-play="from scale 0.2 at 17.62 6.38 after 45 in 280">
+  <rect x="14.25" y="3" width="6.75" height="6.75" rx="0.75"/>
+  </g>
+  <g id="tile3" data-play="from scale 0.2 at 6.38 17.62 after 90 in 280">
+  <rect x="3" y="14.25" width="6.75" height="6.75" rx="0.75"/>
+  </g>
+  <g id="play" data-play="from scale 0.2 at 17 17.62 after 135 in 280">
+  <path d="M14.75 14.25V21L20.5 17.62Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+#!/bin/bash
+# Pone lo de un paquete ya armado (la carpeta donde está esto, un nivel arriba) en las rutas del sistema,
+# dentro de DESTINO. Es lo que empacan el .deb y el .rpm: el acomodo está nada más aquí.
+#   al-sistema DESTINO [CARPETA]      la de sus licencias en /usr/share/licenses: el nombre del paquete
+# Nada de esto prende la barra: eso lo hace cada persona con nosbar-setup, que apunta lo suyo a estas rutas,
+# y así una actualización del paquete les llega a todos.
+set -euo pipefail
+raiz=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+[[ $# = [12] && $1 = /?* && -e $raiz/bin/nosbar ]] || { echo "uso: $0 DESTINO [CARPETA] (desde un paquete ya armado)" >&2; exit 2; }
+d=$1 paquete=${2:-nosbar}
+
+install -Dm755 "$raiz/bin/nosbar" "$d/usr/lib/nosbar/nosbar"
+install -Dm755 "$raiz/packaging/sistema/hyprland-session" "$d/usr/lib/nosbar/hyprland-session"
+install -Dm644 "$raiz/packaging/sistema/nosbar-hyprland.desktop" "$d/usr/share/wayland-sessions/nosbar-hyprland.desktop"
+
+mkdir -p "$d/usr/share/nosbar" "$d/usr/bin"
+cp -R "$raiz"/{VERSION,install,instalar,instalador,gnome,hyprland,eww,fuentes} "$d/usr/share/nosbar/"
+cp "$raiz/packaging/sistema/aviso" "$d/usr/share/nosbar/aviso"
+echo /usr/lib/nosbar/nosbar > "$d/usr/share/nosbar/sistema"
+ln -sfn ../lib/nosbar/nosbar "$d/usr/bin/nosbar"
+ln -sfn ../share/nosbar/install "$d/usr/bin/nosbar-setup"
+
+# Aquí las fuentes son de todos; en la carpeta se quedan nada más la lista y las licencias.
+for f in "$d"/usr/share/nosbar/fuentes/*.ttf; do
+  install -Dm644 "$f" "$d/usr/share/fonts/nosbar/${f##*/}"
+  rm "$f"
+done
+for f in LICENSE THIRD-PARTY.txt; do
+  [[ ! -e $raiz/$f ]] || install -Dm644 "$raiz/$f" "$d/usr/share/licenses/$paquete/$f"
+done
+install -Dm644 "$raiz/README.md" "$d/usr/share/doc/nosbar/README.md"

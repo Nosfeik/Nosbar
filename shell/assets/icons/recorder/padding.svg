@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="3" width="18" height="18" rx="1.5"/>
+  <g id="box">
+  <rect x="8.62" y="8.62" width="6.75" height="6.75" rx="0.4" data-play="from become 6.38 6.38 11.25 11.25 0.5 in 340"/>
+  </g>
+</svg>

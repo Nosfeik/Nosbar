@@ -1,0 +1,134 @@
+#!/bin/bash
+# Run a command inside a private, nested Hyprland, optionally taking a grim shot.
+#
+#   scripts/dev/hypr-run [--size WxH] [--scale S] [--wait SECS] [--shot FILE.png] [--] CMD [ARGS...]
+#
+# Same options and isolation as wl-run (XDG_RUNTIME_DIR=.rt, XDG_CONFIG_HOME=.cfg, XDG_CACHE_HOME=.cfg/cache,
+# XDG_STATE_HOME per run, NOSBAR_HEADLESS_TEST=1, own dbus session). Hyprland uses shell/tests/wayland/hyprland.lua (Hyprland 0.57
+# only reads Lua configs) and runs nested in a headless `kwin_wayland --virtual`:
+# it cannot nest in sway 1.12. The command sees
+# Hyprland's WAYLAND_DISPLAY and HYPRLAND_INSTANCE_SIGNATURE, so `hyprctl` talks to
+# the test instance. The shot is taken from Hyprland's own output.
+# Processes are stopped by PID/process group, never by name.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+
+if [ -z "${_HYPR_RUN_INNER:-}" ]; then
+    mkdir -p "$ROOT/.rt" "$ROOT/.cfg"
+    chmod 700 "$ROOT/.rt" "$ROOT/.cfg"
+    # Hyprland's IPC socket paths overflow sun_path (108 bytes) under the worktree
+    # path, so the same .rt is exposed through a short symlink.
+    RT=/tmp/nbr-$(printf %s "$ROOT" | md5sum | cut -c1-8)
+    [ -L "$RT" ] || ln -sfn "$ROOT/.rt" "$RT"
+    export XDG_RUNTIME_DIR="$RT" XDG_CONFIG_HOME="$ROOT/.cfg" XDG_CACHE_HOME="$ROOT/.cfg/cache" _HYPR_RUN_INNER=1 \
+        NOSBAR_HEADLESS_TEST=1
+    unset WAYLAND_DISPLAY DISPLAY SWAYSOCK I3SOCK HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
+        XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+SIZE=1920x1080 SCALE=1 WAIT=2 SHOT=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --size) SIZE=$2; shift 2 ;;
+        --scale) SCALE=$2; shift 2 ;;
+        --wait) WAIT=$2; shift 2 ;;
+        --shot) SHOT=$(realpath -m "$2"); shift 2 ;;
+        --) shift; break ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+        *) break ;;
+    esac
+done
+
+# shellcheck source=x0-guard.sh
+. "$ROOT/scripts/dev/x0-guard.sh"
+x0_guard_start hypr-run || exit 1
+
+RUN=$(mktemp -d "$XDG_RUNTIME_DIR/hypr-run.XXXXXX")
+# State (XDG_STATE_HOME) is per run: the compositor and the bar never reach
+# ~/.local/state, and it goes away with the run.
+mkdir -p "$RUN/state"
+export XDG_STATE_HOME="$RUN/state"
+KWIN_PID= HYPR_PID= CMD_PID=
+cleanup() {
+    local rc=$?
+    trap - EXIT INT TERM
+    set +e
+    [ -n "$CMD_PID" ] && kill -TERM -- "-$CMD_PID" 2>/dev/null
+    [ -n "$HYPR_PID" ] && kill -TERM "$HYPR_PID" 2>/dev/null
+    sleep 0.5
+    [ -n "$KWIN_PID" ] && kill -TERM -- "-$KWIN_PID" 2>/dev/null
+    sleep 0.3
+    [ -n "$CMD_PID" ] && kill -KILL -- "-$CMD_PID" 2>/dev/null
+    [ -n "$HYPR_PID" ] && kill -KILL "$HYPR_PID" 2>/dev/null
+    [ -n "$KWIN_PID" ] && kill -KILL -- "-$KWIN_PID" 2>/dev/null
+    rm -rf "$RUN"
+    x0_guard_end hypr-run || rc=3
+    exit $rc
+}
+trap cleanup EXIT INT TERM
+
+# Host compositor: headless KWin. Its own group so its helpers go with it.
+# No --xwayland flag: KWin only starts Xwayland when asked, and Hyprland's is
+# disabled in hyprland.lua, so nothing in this run looks for an X display.
+HOST=nbr-host-$$
+setsid kwin_wayland --virtual --socket "$HOST" --width "${SIZE%x*}" --height "${SIZE#*x}" \
+    --no-lockscreen --no-global-shortcuts --no-kactivities > "$RUN/kwin.log" 2>&1 &
+KWIN_PID=$!
+for _ in $(seq 100); do
+    [ -S "$XDG_RUNTIME_DIR/$HOST" ] && break
+    kill -0 "$KWIN_PID" 2>/dev/null || { tail -20 "$RUN/kwin.log" >&2; echo "hypr-run: kwin died" >&2; exit 1; }
+    sleep 0.1
+done
+[ -S "$XDG_RUNTIME_DIR/$HOST" ] || { tail -20 "$RUN/kwin.log" >&2; echo "hypr-run: kwin did not come up" >&2; exit 1; }
+
+# Per-run copy of the config so --size and --scale reach Hyprland's monitor
+# (KWin only sizes the host; with "preferred" the nested output stays 1280x720).
+sed -e "s/mode = \"preferred\"/mode = \"$SIZE\"/" -e "s/scale = 1 })/scale = $SCALE })/" \
+    "$ROOT/shell/tests/wayland/hyprland.lua" > "$RUN/hyprland.lua"
+
+before=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' || true)
+mkdir -p "$XDG_RUNTIME_DIR/hypr"
+before_sig=$(ls "$XDG_RUNTIME_DIR/hypr")
+# LIBSEAT_BACKEND=seatd (no seatd running) keeps Aquamarine's DRM fallback from
+# asking logind for the real session; it fails fast and the Wayland backend is used.
+WAYLAND_DISPLAY=$HOST LIBSEAT_BACKEND=seatd HYPRLAND_NO_CRASHREPORTER=1 HYPRLAND_NO_SD_NOTIFY=1 \
+    Hyprland -c "$RUN/hyprland.lua" > "$RUN/hypr.log" 2>&1 &
+HYPR_PID=$!
+
+SIG= DISP=
+for _ in $(seq 150); do
+    SIG=$(comm -13 <(echo "$before_sig" | sort) <(ls "$XDG_RUNTIME_DIR/hypr" | sort) | head -1)
+    DISP=$(comm -13 <(echo "$before" | sort) <(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | sort) | head -1)
+    if [ -n "$SIG" ] && [ -n "$DISP" ] && [ -S "$XDG_RUNTIME_DIR/hypr/$SIG/.socket.sock" ]; then break; fi
+    kill -0 "$HYPR_PID" 2>/dev/null || { tail -40 "$RUN/hypr.log" >&2; echo "hypr-run: Hyprland died" >&2; exit 1; }
+    sleep 0.1
+done
+if [ -z "$SIG" ] || [ -z "$DISP" ]; then
+    tail -40 "$RUN/hypr.log" >&2; echo "hypr-run: Hyprland did not come up" >&2; exit 1
+fi
+export WAYLAND_DISPLAY=$DISP HYPRLAND_INSTANCE_SIGNATURE=$SIG XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland
+# Give Hyprland a moment to create its monitor before clients map.
+for _ in $(seq 50); do hyprctl monitors 2>/dev/null | grep -q '^Monitor' && break; sleep 0.1; done
+
+status=0
+if [ -n "$SHOT" ]; then
+    if [ $# -gt 0 ]; then
+        setsid "$@" &
+        CMD_PID=$!
+    fi
+    sleep "$WAIT"
+    mkdir -p "$(dirname "$SHOT")"
+    grim "$SHOT"
+    echo "hypr-run: shot $SHOT"
+elif [ $# -gt 0 ]; then
+    setsid "$@" &
+    CMD_PID=$!
+    wait "$CMD_PID" || status=$?
+    CMD_PID=
+else
+    echo "hypr-run: nothing to run" >&2
+    status=2
+fi
+exit $status

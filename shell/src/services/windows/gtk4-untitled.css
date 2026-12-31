@@ -1,0 +1,17 @@
+
+/* Dialogs and pages with a way back keep theirs: it tells where you are. */
+headerbar .title,
+headerbar .subtitle {
+  color: transparent;
+  opacity: 0;
+}
+
+window.dialog headerbar .title,
+window.dialog headerbar .subtitle,
+dialog headerbar .title,
+dialog headerbar .subtitle,
+navigation-view headerbar .title,
+navigation-view headerbar .subtitle {
+  color: inherit;
+  opacity: 0.75;
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer">
+  <path d="M3.6 3.58L14.62 7.56 9.79 9.59 7.7 14.28Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="equals" data-play="scale 0.45 1 at 17.62 17.62 in 360">
+  <path d="M14.25 15.38H21M14.25 19.88H21"/>
+  </g>
+</svg>

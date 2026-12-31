@@ -1,0 +1,22 @@
+#!/bin/bash
+# Hace el .deb o el .rpm en un contenedor de su distribución, donde están sus herramientas.
+#   en-contenedor deb|rpm ARCHIVO.tar.gz CARPETA     (CARPETA: donde recetas dejó debian/ y rpm/)
+# shellcheck disable=SC2016
+set -Eeuo pipefail
+aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+[[ $# = 3 && -e $2 && -d $3 ]] || { sed -n '3s/^# */uso: /p' "$0" >&2; exit 2; }
+archivo=$(readlink -f "$2") salida=$(readlink -f "$3") motor=${MOTOR:-docker}
+corre() { # imagen, guion
+  "$motor" run --rm --name "nosbar-empaca-$que" --memory 2g -v "$aqui:/packaging:ro" -v "$archivo:/en/${archivo##*/}:ro" \
+    -v "$salida:/salida" -e T="${archivo##*/}" -e DUENO="$(id -u):$(id -g)" "$1" sh -euc "$2"
+}
+que=$1
+case $que in
+  deb)
+    corre debian:testing '/packaging/debian/armar-deb "/en/$T" /salida/debian/control /salida && chown "$DUENO" /salida/nosbar_*.deb' ;;
+  rpm)
+    corre fedora:45 'dnf -q -y install rpm-build >/dev/null
+      rpmbuild --quiet -bb /salida/rpm/nosbar.spec --define "_sourcedir /en" --define "_rpmdir /tmp/rpm"
+      install -m644 -o "${DUENO%:*}" -g "${DUENO#*:}" /tmp/rpm/x86_64/nosbar-*.rpm /salida/' ;;
+  *) exit 2 ;;
+esac

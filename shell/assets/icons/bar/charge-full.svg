@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path fill="#fff" stroke="none" d="M0 0h24v24H0z"/><path fill="#000" stroke="none" visibility="hidden" d="M5.25 7.5h4.5v.1h-4.5z" data-play="from fade 1 in 1 after 320; from become M5.25 7.5h4.5v12.3h-4.5z in 320 even"/></mask>
+<g mask="url(#m)"><path fill="currentColor" d="M5.25 6.375h4.5a1.125 1.125 0 0 1 1.125 1.125v12.375A1.125 1.125 0 0 1 9.75 21h-4.5a1.125 1.125 0 0 1-1.125-1.125V7.5a1.125 1.125 0 0 1 1.125-1.125z"/></g><path d="M6.7 3h1.6"/>
+<path d="M18 20.7V6.3M15 9.3l3-3 3 3" data-play="move 0 -2.25 in 440"/>
+</svg>

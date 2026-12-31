@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="line1">
+  <path d="M3 5.25H21" data-play="from draw 0.35 after 0 in 260"/>
+  </g>
+  <g id="line2">
+  <path d="M3 12H21" data-play="from draw 0.35 after 60 in 260"/>
+  </g>
+  <g id="line3">
+  <path d="M3 18.75H21" data-play="from draw 0.35 after 120 in 260"/>
+  </g>
+</svg>

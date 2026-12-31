@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="f" data-play="fade 0.1 after 0 in 200">
+  <path d="M7.5 4.12H6.9A1.65 1.65 0 0 0 5.25 5.78V15.38M3 8.62H7.5"/>
+  </g>
+  <g id="p" data-play="fade 0.1 after 90 in 200">
+  <path d="M10.88 8.62V19.88M10.88 8.62H13.12A2.25 2.25 0 0 1 15.38 10.88V13.12A2.25 2.25 0 0 1 13.12 15.38H10.88"/>
+  </g>
+  <g id="s" data-play="fade 0.1 after 180 in 200">
+  <path d="M21 8.62H19.88A1.12 1.69 0 0 0 19.88 12A1.12 1.69 0 0 1 19.88 15.38H18.75"/>
+  </g>
+</svg>

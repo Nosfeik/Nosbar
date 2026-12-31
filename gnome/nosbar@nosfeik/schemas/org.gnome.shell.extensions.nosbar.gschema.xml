@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.nosbar" path="/org/gnome/shell/extensions/nosbar/">
+    <key name="lanzador" type="as"><default>['&lt;Super&gt;d']</default></key>
+    <key name="portapapeles" type="as"><default>['&lt;Super&gt;v']</default></key>
+    <key name="captura" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;s']</default></key>
+    <key name="tablero" type="as"><default>['&lt;Super&gt;a']</default></key>
+    <key name="avisos" type="as"><default>['&lt;Super&gt;n']</default></key>
+    <key name="ajustes" type="as"><default>['&lt;Super&gt;comma']</default></key>
+    <key name="apagado" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;q']</default></key>
+    <key name="emoji" type="as"><default>['&lt;Super&gt;period']</default></key>
+    <key name="fondos" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;comma']</default></key>
+    <key name="notas" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;n']</default></key>
+    <!-- Nothing uses it any more. It stays, with no key, for a session that still runs the code of
+         before: asking GSettings for a key the schema lacks aborts the shell. -->
+    <key name="tmux" type="as"><default>[]</default></key>
+    <key name="herramientas" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;a']</default></key>
+    <!-- Solo existen mientras se graba (modulos/grabadora.js; en un video directo, nada más pausa). -->
+    <key name="marca" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;z']</default></key>
+    <key name="pausa" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;p']</default></key>
+    <key name="descarta" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;BackSpace']</default></key>
+    <!-- Esta, además, solo si se graba la cámara: esconde su ventanita o la regresa. -->
+    <key name="camara" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;c']</default></key>
+    <key name="teclas" type="as"><default>['&lt;Super&gt;slash']</default></key>
+    <key name="barra" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;b']</default></key>
+    <key name="espacios" type="as"><default>['&lt;Super&gt;Tab', '&lt;Shift&gt;&lt;Super&gt;Tab']</default></key>
+    <!-- El modo mosaico (modulos/mosaico.js). Los de mosaico-* solo existen con el modo prendido, y lo que
+         chocó con ellos se queda anotado en mosaico-prestado hasta que se apaga. -->
+    <key name="mosaico" type="as"><default>['&lt;Super&gt;y']</default></key>
+    <key name="mosaico-foco-izquierda" type="as"><default>['&lt;Super&gt;Left']</default></key>
+    <key name="mosaico-foco-derecha" type="as"><default>['&lt;Super&gt;Right']</default></key>
+    <key name="mosaico-foco-arriba" type="as"><default>['&lt;Super&gt;Up']</default></key>
+    <key name="mosaico-foco-abajo" type="as"><default>['&lt;Super&gt;Down']</default></key>
+    <key name="mosaico-mover-izquierda" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;Left']</default></key>
+    <key name="mosaico-mover-derecha" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;Right']</default></key>
+    <key name="mosaico-mover-arriba" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;Up']</default></key>
+    <key name="mosaico-mover-abajo" type="as"><default>['&lt;Shift&gt;&lt;Super&gt;Down']</default></key>
+    <key name="mosaico-ancho-menos" type="as"><default>['&lt;Control&gt;&lt;Super&gt;Left']</default></key>
+    <key name="mosaico-ancho-mas" type="as"><default>['&lt;Control&gt;&lt;Super&gt;Right']</default></key>
+    <key name="mosaico-alto-menos" type="as"><default>['&lt;Control&gt;&lt;Super&gt;Up']</default></key>
+    <key name="mosaico-alto-mas" type="as"><default>['&lt;Control&gt;&lt;Super&gt;Down']</default></key>
+    <key name="mosaico-soltar" type="as"><default>['&lt;Super&gt;t']</default></key>
+    <key name="mosaico-prestado" type="s"><default>''</default></key>
+    <!-- Cómo estaba workspaces-only-on-primary antes de repartir los espacios entre los monitores (reparto.js). -->
+    <key name="espacios-prestado" type="s"><default>''</default></key>
+    <!-- La vista de actividades de GNOME (modulos/vista.js). -->
+    <key name="vista" type="b"><default>false</default></key>
+    <!-- El horario de luz nocturna que había antes de ponerla en "siempre". -->
+    <key name="luz-horario" type="(dd)"><default>(20.0, 6.0)</default></key>
+  </schema>
+</schemalist>

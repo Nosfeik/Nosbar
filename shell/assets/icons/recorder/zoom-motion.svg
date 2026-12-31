@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="lens" data-play="from move -3.4 0 in 340">
+  <circle cx="14.6" cy="11.4" r="5.25"/>
+  <path d="M18.4 15.2L21 17.8"/>
+  </g>
+  <g id="trail">
+  <path d="M3 7.5H6.4" data-play="from draw 0 after 90 in 260"/>
+  <path d="M3 12H5.25" data-play="from draw 0 after 40 in 260"/>
+  <path d="M3 16.5H7.5" data-play="from draw 0 after 90 in 260"/>
+  </g>
+</svg>

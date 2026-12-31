@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="dot1" data-play="move 0 -3.375 after 0 in 260">
+  <circle cx="5.25" cy="12" r="1.75" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="dot2" data-play="move 0 -3.375 after 60 in 260">
+  <circle cx="12" cy="12" r="1.75" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="dot3" data-play="move 0 -3.375 after 120 in 260">
+  <circle cx="18.75" cy="12" r="1.75" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

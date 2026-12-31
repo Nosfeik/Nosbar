@@ -1,0 +1,108 @@
+#!/bin/bash
+# Arma nosbar-VERSION-x86_64.tar.gz: el binario, la extensión de GNOME ya compilada, la sesión de Hyprland,
+# las fuentes y el instalador (`install`). Todo lo demás de packaging/ sale de ese archivo.
+#   armar                      compila en release y arma
+#   armar --binario=RUTA       con uno que ya esté compilado
+#   armar --salida=CARPETA     dónde dejarlo (packaging/salida)
+#   armar --glibc-max=2.41     falla si el binario pide una glibc más nueva
+# NOSBAR_CARGO: el cargo que compila. NOSBAR_FUENTES: una carpeta con las fuentes ya bajadas.
+# La versión es la de shell/Cargo.toml, y lleva el commit (packaging/version). Dos veces el mismo commit con el mismo binario da el mismo archivo.
+set -Eeuo pipefail
+aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+repo=$(dirname "$aqui")
+binario='' salida=$aqui/salida tope=''
+for a in "$@"; do
+  case $a in
+    --binario=?*) binario=$(readlink -f "${a#*=}") ;;
+    --salida=?*) salida=${a#*=} ;;
+    --glibc-max=?*) tope=${a#*=} ;;
+    *) echo "uso: $0 [--binario=RUTA] [--salida=CARPETA] [--glibc-max=N]" >&2; exit 2 ;;
+  esac
+done
+fallar() { echo "$*" >&2; exit 1; }
+for p in glib-compile-schemas gi-compile-repository readelf python3 cargo; do
+  command -v "$p" >/dev/null || fallar "Falta $p."
+done
+
+version=$("$aqui/version")
+# En el .zip que da GitHub no hay git: nada más se sabe la versión.
+if [[ -e $repo/.git ]]; then
+  commit=$(git -C "$repo" rev-parse --short=7 HEAD)
+  [[ ! $(git -C "$repo" status --porcelain --untracked-files=no) ]] || commit+=-cambiado
+  SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$repo" log -1 --format=%ct)}
+else
+  commit=v$version
+fi
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(stat -c %Y "$repo/shell/Cargo.toml")}
+
+if [[ ! $binario ]]; then
+  (cd "$repo/shell" && NOSBAR_COMMIT=$commit "${NOSBAR_CARGO:-cargo}" build --locked --release --bin nosbar)
+  binario=$repo/shell/target/release/nosbar
+fi
+[[ -x $binario ]] || fallar "No hay binario en $binario."
+
+# Con qué abre: la arquitectura, y la glibc más nueva de las que pide sin remedio (las opcionales van
+# marcadas WEAK).
+arch=$(readelf -h "$binario" | sed -n 's/^ *Machine: *//p')
+[[ $arch = *X86-64* ]] || fallar "No es de x86_64: $arch"
+glibc=$(readelf -V "$binario" | sed -n 's/.*Name: GLIBC_\([0-9.]*\) *Flags: none.*/\1/p' | sort -V | tail -n1)
+if [[ $tope && $(printf '%s\n' "$glibc" "$tope" | sort -V | tail -n1) != "$tope" ]]; then
+  fallar "El binario pide glibc $glibc y el tope es $tope: compílalo en una distribución más vieja."
+fi
+
+nombre=nosbar-$version-x86_64
+armado=$(mktemp -d)
+trap 'rm -rf -- "$armado"' EXIT
+d=$armado/$nombre
+mkdir -p "$d/bin" "$d/fuentes" "$d/packaging"
+cp "$binario" "$d/bin/nosbar"
+chmod 755 "$d/bin/nosbar"
+cat > "$d/VERSION" <<V
+version=$version
+commit=$commit
+arch=x86_64
+glibc=$glibc
+V
+# Nada más lo que está en git: ni lo de las pruebas ni lo que haya suelto en la carpeta.
+lleva=(instalar instalador gnome hyprland eww/assets/avatar.png eww/assets/powermenu LICENSE README.md)
+(
+  cd "$repo"
+  if [[ -e .git ]]; then git ls-files -z -- "${lleva[@]}"; else find "${lleva[@]}" -type f -print0; fi |
+    grep -zvE '^gnome/pruebas/|^instalador/simulacro$|\.svg$' | xargs -0 cp --parents -t "$d"
+  cp --parents -t "$d" gnome/aplicaciones/*.svg
+)
+cp "$aqui/install" "$d/install"
+cp -R "$aqui/al-sistema" "$aqui/sistema" "$aqui/licencias-fuentes" "$d/packaging/"
+
+# Lo que en el repo se compila al instalar. Ninguno de los dos depende de la máquina, fuera de que sea de 64
+# bits: el de los ajustes es una tabla y el otro nada más describe una función de Mutter.
+ext=$d/gnome/nosbar@nosfeik
+glib-compile-schemas --strict "$ext/schemas"
+gi-compile-repository "$ext/mutter/NosbarMutter-1.0.gir" -o "$ext/mutter/NosbarMutter-1.0.typelib"
+sed -i "s/\"version-name\": *\"[^\"]*\"/\"version-name\": \"$version\"/" "$ext/metadata.json"
+
+# Las fuentes, por su suma: las de esta máquina o las de su página.
+sumas=$({ [[ ! ${NOSBAR_FUENTES-} ]] || printf '%s\n' "$NOSBAR_FUENTES"/*.ttf; fc-list : file 2>/dev/null | sed -n 's/^\(.*\.ttf\).*/\1/p'; } | grep -E '/(Phosphor|Lexend)' | tr '\n' '\0' | xargs -0 -r sha256sum || true)
+{
+  echo '# archivo|familia|licencia'
+  while IFS='|' read -r f familia licencia suma url; do
+    [[ $f && $f != \#* ]] || continue
+    local_=$(sed -n "s/^$suma  //p" <<< "$sumas" | head -n1)
+    if [[ $local_ ]]; then cp "$local_" "$d/fuentes/$f"; else curl -fsSL --retry 3 -o "$d/fuentes/$f" "$url"; fi
+    echo "$suma  $d/fuentes/$f" | sha256sum -c --quiet >&2 || fallar "$f no es la que dice packaging/fuentes."
+    echo "$f|$familia|$licencia"
+  done < "$aqui/fuentes"
+} > "$d/fuentes/lista"
+chmod 644 "$d"/fuentes/*
+
+# Lo que lleva dentro el binario es de mucha gente: sus licencias piden ir con él.
+"$aqui/licencias" "$d/THIRD-PARTY.txt"
+
+"$d/install" --version >&2 || fallar "El instalador del paquete no corre."
+mkdir -p "$salida"
+archivo=$(cd "$salida" && pwd)/$nombre.tar.gz
+tar -C "$armado" --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner --mode=go-w -cf - "$nombre" |
+  gzip -9n > "$archivo.nuevo"
+mv "$archivo.nuevo" "$archivo"
+(cd "$salida" && sha256sum "$nombre.tar.gz" > "$nombre.tar.gz.sha256")
+echo "$archivo ($(du -h "$archivo" | cut -f1), glibc $glibc)"

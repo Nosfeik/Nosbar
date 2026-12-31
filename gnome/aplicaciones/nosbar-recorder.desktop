@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Recorder
+Name[es]=Grabadora
+Keywords=record;screen;video;screencast;edit;zoom;
+Keywords[es]=grabar;pantalla;video;editar;zoom;
+Exec=nosbar rec library
+Icon=nosbar-recorder
+Categories=AudioVideo;Video;AudioVideoEditing;
+StartupNotify=true
+StartupWMClass=nosbar-recorder

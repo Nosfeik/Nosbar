@@ -1,0 +1,11 @@
+
+/* Also maximized or tiled, where the theme leaves them square. */
+window.csd:not(.solid-csd):not(.fullscreen) {
+  --window-radius: @radius@px;
+  border-radius: @radius@px;
+}
+
+window.csd.ssd-frame {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}

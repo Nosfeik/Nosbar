@@ -1,0 +1,11 @@
+#!/bin/sh
+# Corre algo con prioridad baja y en su propio slice de systemd (NOSBAR_SLICE, al que le puedes poner un
+# límite de memoria), cuando haya lugar para ello.
+# Uso: scripts/dev/tope MB comando...   (MB: lo que va a ocupar, más o menos)
+mb=$1; shift
+i=0
+while [ "$(awk -v pide="$mb" '/MemTotal/{t=$2} /MemAvailable/{print ($2 - t/10 > pide*1024) ? 1 : 0; exit}' /proc/meminfo)" = 0 ]; do
+    [ $i = 0 ] && echo "falta memoria, espero" >&2
+    i=$((i + 1)); sleep 2
+done
+exec systemd-run --user --scope -q --slice="${NOSBAR_SLICE:-nosbar.slice}" nice -n 10 "$@"

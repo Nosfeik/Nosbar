@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="arm" data-play="turn 20 at 3.75 19.88 in 400">
+  <path d="M14.25 4.53L3.75 19.88"/>
+  </g>
+  <path d="M3.75 19.88H20.25"/>
+  <g id="wedge">
+  <path d="M8.3 13.24A7.98 7.98 0 0 1 11.8 19.88H3.75Z" fill="currentColor" stroke="none" data-play="become M10.23 15.23A7.98 7.98 0 0 1 11.8 19.88H3.75Z in 400"/>
+  </g>
+</svg>

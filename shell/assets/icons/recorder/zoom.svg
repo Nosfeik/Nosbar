@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="lens">
+  <circle cx="10.88" cy="10.88" r="7.88"/>
+  <path d="M16.6 16.6L21 21"/>
+  </g>
+  <g id="plus" data-play="scale 1.35 at 10.88 10.88 in 340">
+  <path d="M10.88 7.5V14.25M7.5 10.88H14.25"/>
+  </g>
+</svg>

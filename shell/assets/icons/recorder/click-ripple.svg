@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="pointer" data-play="scale 0.78 at 13.4 13.4 in 240">
+  <path d="M13.4 13.4L21.17 16.29 17.77 17.77 16.29 21.17Z" fill="currentColor" stroke-width="1.5"/>
+  </g>
+  <g id="inner" data-play="from fade 0; from scale 0.4 at 12.4 12.4 in 260">
+  <path d="M8.42 14.7A4.6 4.6 0 0 1 14.7 8.42"/>
+  </g>
+  <g id="outer" data-play="from fade 0 after 120 in 200; from scale 0.55 at 12.4 12.4 after 120 in 320">
+  <path d="M7.01 20.1A9.4 9.4 0 1 1 20.1 7.01"/>
+  </g>
+</svg>

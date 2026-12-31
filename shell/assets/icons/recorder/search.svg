@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+  <g id="lens" data-play="move 1.5 0.6 > 0.3 1.6 > -1.2 0.6 in 440">
+  <circle cx="10.88" cy="10.88" r="7.88"/>
+  <path d="M16.6 16.6L21 21"/>
+  </g>
+</svg>

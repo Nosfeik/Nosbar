@@ -1,0 +1,9 @@
+{
+  "uuid": "nosbar@nosfeik",
+  "name": "Nosbar",
+  "description": "Acomoda en GNOME las ventanas de nosbar (Rust) y le pasa lo que solo sabe la shell.",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "settings-schema": "org.gnome.shell.extensions.nosbar",
+  "version-name": "1"
+}

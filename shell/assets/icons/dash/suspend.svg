@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+<g id="moon" data-play="turn -14 at 11 13 in 450"><path d="M19.4 15.6A8.6 8.6 0 1 1 8.4 4.6a7.6 7.6 0 0 0 11 11z"/></g>
+<g id="z" data-play="from scale 0.3 at 12.6 11.4 after 90 in 340; from fade 0 after 90 in 160"><path d="M14.4 3h6l-6 6.375h6"/></g>
+</svg>
