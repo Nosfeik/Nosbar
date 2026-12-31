@@ -19,6 +19,19 @@
 
 ---
 
+<p align="center">
+  <img src="docs/img/tablero.png" width="100%" alt="La barra arriba, con el tablero abierto">
+</p>
+
+<p align="center">
+  <img src="docs/img/lateral.png" width="49%" alt="La barra de lado, con el tablero">
+  <img src="docs/img/claro.png" width="49%" alt="La barra de lado en tema claro">
+  <img src="docs/img/lanzador.png" width="49%" alt="El lanzador">
+  <img src="docs/img/atajos.png" width="49%" alt="La página de los atajos">
+  <img src="docs/img/fondos.png" width="49%" alt="La página de fondos">
+  <img src="docs/img/ajustes.png" width="49%" alt="Ajustes">
+</p>
+
 ## Instalación
 
 ```bash
@@ -103,6 +116,14 @@ El fantasma marca dónde andas: el workspace en uso, la fila escogida en el lanz
 **Grabadora**
 
 Se graba desde la barra de captura (`Super + Shift + S`), en la parte de video. Puede salir directo a un archivo o quedar para editar, y así graba la pantalla, una ventana o una región, con el sonido del sistema, el micrófono y la webcam. Los controles van en el notch y no salen en el video. Se detiene ahí o con la misma tecla, y se abre su editor.
+
+<p align="center">
+  <img src="docs/img/grabadora.png" width="100%" alt="El editor de la grabadora, con dos zooms puestos y la webcam en una esquina">
+</p>
+
+<p align="center">
+  <img src="docs/img/formatos.png" width="100%" alt="La misma grabación en Reels, apilada, ajustada y llenando el cuadro, y en YouTube">
+</p>
 
 - **Zooms:** se ponen solos donde hiciste clic. Para agregar otro das clic en su carril o aprietas `Z`, y mientras grabas `Ctrl + Alt + Z` deja uno marcado.
 - **Línea de tiempo:** cortar, cambiar la velocidad, tapar una parte con blur y agregar texto, flechas, imágenes, sonidos u otra grabación.
